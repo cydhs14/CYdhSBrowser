@@ -61,6 +61,7 @@ jobs:
           set -e
           cd "$GITHUB_WORKSPACE"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+          grep -q "^android.useAndroidX=true" gradle.properties 2>/dev/null || printf "\nandroid.useAndroidX=true\n" >> gradle.properties
 
           if [ ! -x ./gradlew ]; then
             if ! command -v gradle >/dev/null 2>&1; then
