@@ -157,6 +157,80 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         @JavascriptInterface
+        public void saveOfflineBundle(String title, String pageUrl, String htmlContent) {
+            new Thread(() -> {
+                try {
+                    File baseDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "CYdhSBrowser_Offline");
+                    if (!baseDir.exists()) baseDir.mkdirs();
+                    String slug = (TextUtils.isEmpty(title) ? "page" : title.replaceAll("[^a-zA-Z0-9._-]", "_"));
+                    if (slug.length() > 40) slug = slug.substring(0, 40);
+                    String stamp = String.valueOf(System.currentTimeMillis());
+                    File bundleDir = new File(baseDir, slug + "_" + stamp);
+                    File assetsDir = new File(bundleDir, "assets");
+                    assetsDir.mkdirs();
+
+                    String html = htmlContent != null ? htmlContent : "";
+                    String cookie = CookieManager.getInstance().getCookie(pageUrl);
+                    String ua = webView != null ? webView.getSettings().getUserAgentString() : "Mozilla/5.0";
+
+                    // Tarik CSS & IMG utama agar offline tidak polos
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:src|href)=[\"'](https?://[^\"'\s>]+)[\"']").matcher(html);
+                    java.util.HashMap<String, String> map = new java.util.HashMap<>();
+                    int idx = 0;
+                    while (m.find() && idx < 45) {
+                        String assetUrl = m.group(1);
+                        if (map.containsKey(assetUrl)) continue;
+                        String lower = assetUrl.toLowerCase();
+                        boolean isMedia = lower.endsWith(".css") || lower.endsWith(".png") || lower.endsWith(".jpg")
+                                || lower.endsWith(".jpeg") || lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".svg");
+                        if (!isMedia) continue;
+                        try {
+                            HttpURLConnection conn = (HttpURLConnection) new URL(assetUrl).openConnection();
+                            conn.setConnectTimeout(6000);
+                            conn.setReadTimeout(8000);
+                            conn.setRequestProperty("User-Agent", ua);
+                            if (!TextUtils.isEmpty(cookie)) conn.setRequestProperty("Cookie", cookie);
+                            if (conn.getResponseCode() == 200) {
+                                InputStream in = conn.getInputStream();
+                                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                                byte[] buf = new byte[8192];
+                                int n;
+                                while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                                in.close();
+                                String ext = lower.endsWith(".css") ? ".css"
+                                        : lower.endsWith(".webp") ? ".webp"
+                                        : lower.endsWith(".png") ? ".png"
+                                        : lower.endsWith(".gif") ? ".gif"
+                                        : lower.endsWith(".svg") ? ".svg" : ".jpg";
+                                String localName = "a_" + (idx++) + ext;
+                                try (FileOutputStream fos = new FileOutputStream(new File(assetsDir, localName))) {
+                                    fos.write(bos.toByteArray());
+                                }
+                                map.put(assetUrl, "assets/" + localName);
+                            }
+                            conn.disconnect();
+                        } catch (Exception ignored) {}
+                    }
+                    for (java.util.Map.Entry<String, String> e : map.entrySet()) {
+                        html = html.replace(e.getKey(), e.getValue());
+                    }
+
+                    File indexFile = new File(bundleDir, "index.html");
+                    try (FileOutputStream fos = new FileOutputStream(indexFile)) {
+                        fos.write(html.getBytes("UTF-8"));
+                    }
+
+                    String entry = "OFFLINE_BUNDLE: " + indexFile.getAbsolutePath();
+                    offlinePages.add(0, entry);
+                    saveState();
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved entire page (" + map.size() + " aset)", Toast.LENGTH_SHORT).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal save entire page", Toast.LENGTH_SHORT).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void saveBlobBase64(String fileName, String mimeType, String base64Data) {
             try {
                 String clean = base64Data != null && base64Data.contains(",")
