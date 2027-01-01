@@ -79,10 +79,16 @@ public class MainActivity extends AppCompatActivity {
         "googletagmanager.com", "scorecardresearch.com", "taboola.com", "outbrain.com", "adsrvr.org"
     ));
 
+    private static int NEXT_TAB_SEQ = 1;
     private static final class TabItem {
+        final String id;
         String title;
         String url;
-        TabItem(String title, String url) { this.title = title; this.url = url; }
+        TabItem(String title, String url) {
+            this.id = "t_" + (NEXT_TAB_SEQ++);
+            this.title = title;
+            this.url = url;
+        }
     }
 
     private static final class OfflinePage {
@@ -108,6 +114,8 @@ public class MainActivity extends AppCompatActivity {
     private String activeChain = "0x1"; // Ethereum mainnet default
     private String walletAddress = "0x0000000000000000000000000000000000000000";
 
+    private LiveTabPool tabPool;
+    private android.widget.FrameLayout tabContainer;
     private WebView webView;
     private EditText urlInput;
     private ProgressBar progressBar;
@@ -416,187 +424,27 @@ public class MainActivity extends AppCompatActivity {
             quickBar.addView(makeChip("TORRENT", "#F1F5F9", "#FBBF24", v -> showTorrentDialog()));
             quickScroll.addView(quickBar);
 
-            // WebView
-            webView = new WebView(this);
-            webView.setBackgroundColor(0xFFFFFFFF);
-            CookieManager.getInstance().setAcceptCookie(true);
-            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
-            webView.addJavascriptInterface(new Web3Bridge(), "CYdhSBridge");
-        MediaOverlayManager.attachBridge(MainActivity.this, webView);
-            applyWebSettings();
-
-            webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-                if (BlobDownloadHelper.handleDownloadStart(MainActivity.this, url, userAgent, contentDisposition, mimetype)) return;
-                if (url != null && (url.startsWith("magnet:") || url.endsWith(".torrent") || "application/x-bittorrent".equals(mimetype))) {
-                    handleTorrent(url);
-                    return;
+            // Multi-WebView Tab Container (LiveTabPool)
+            tabContainer = new android.widget.FrameLayout(this);
+            tabContainer.setBackgroundColor(0xFFFFFFFF);
+            tabPool = new LiveTabPool(this, tabContainer);
+            tabPool.setOnTabShownListener((tabId, shownWv, newlyCreated, savedUrl, savedTitle) -> {
+                webView = shownWv;
+                if (activeTab >= 0 && activeTab < tabs.size()) {
+                    TabItem ti = tabs.get(activeTab);
+                    String showUrl = !TextUtils.isEmpty(shownWv.getUrl()) ? shownWv.getUrl() : (!TextUtils.isEmpty(savedUrl) ? savedUrl : ti.url);
+                    if ("about:home".equals(ti.url) || (showUrl != null && showUrl.contains("cydhs.local"))) {
+                        if (urlInput != null) urlInput.setText("");
+                        updateSecurityBadge("home");
+                    } else if (!TextUtils.isEmpty(showUrl)) {
+                        if (urlInput != null) urlInput.setText(showUrl);
+                        updateSecurityBadge(showUrl);
+                    }
                 }
-                enqueueDownload(url, contentDisposition, mimetype);
+                if (reloadBtn != null) reloadBtn.setText(isLoading ? "×" : "↻");
             });
-
-            webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean onRenderProcessGone(android.webkit.WebView _v, android.webkit.RenderProcessGoneDetail _d) {
-                return BrowserEssentialsHelper.handleRenderProcessGone(BrowserEssentialsHelper.activityOf(_v), _v);
-            }
-
-            @Override
-            public void onReceivedSslError(android.webkit.WebView _v, android.webkit.SslErrorHandler _h, android.net.http.SslError _e) {
-                BrowserEssentialsHelper.handleSslError(BrowserEssentialsHelper.activityOf(_v), _h, _e);
-            }
-
-            @Override
-            public void onReceivedHttpAuthRequest(android.webkit.WebView _v, android.webkit.HttpAuthHandler _h, String _host, String _realm) {
-                BrowserEssentialsHelper.handleHttpAuth(BrowserEssentialsHelper.activityOf(_v), _h, _host, _realm);
-            }
-
-                @Override
-                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            String __u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
-            android.webkit.WebResourceResponse __blk = BrowserPowerPack.blockIfAd(__u, cydhsPageHost);
-            if (__blk != null) return __blk;
-            if (BrowserPowerPack.isSniffableMediaUrl(__u)) {
-                runOnUiThread(() -> { if (mediaLinks != null && !mediaLinks.contains(__u)) { mediaLinks.add(0, __u); if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1); } });
-            }
-                    if (request != null && request.getUrl() != null) {
-                        String urlStr = request.getUrl().toString();
-                        String host = request.getUrl().getHost();
-                        if (false && adBlock && host != null && isAdHost(host)) {
-                            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
-                        }
-                        if (urlStr.contains(".mp4") || urlStr.contains(".m3u8") || urlStr.contains(".mp3") || urlStr.contains(".webm")) {
-                            if (!mediaLinks.contains(urlStr)) mediaLinks.add(0, urlStr);
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, request);
-                }
-
-                @Override
-                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        if (DeepLinkHelper.handle(view.getContext(), view, request)) return true;
-                    Uri u = request.getUrl();
-                    if (u == null) return false;
-                    String scheme = u.getScheme();
-                    if ("magnet".equals(scheme) || u.toString().endsWith(".torrent")) {
-                        handleTorrent(u.toString());
-                        return true;
-                    }
-                    if ("http".equals(scheme) || "https".equals(scheme) || "file".equals(scheme)) return false;
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, u));
-                        return true;
-                    } catch (Exception ignored) { return false; }
-                }
-
-                @Override
-                public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                BrowserEssentialsHelper.onPageStarted(BrowserEssentialsHelper.activityOf(view), view, url);
-            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
-                    isLoading = true;
-                    if (reloadBtn != null) reloadBtn.setText("×");
-                    updateSecurityBadge(url);
-                }
-
-                @Override
-                public void onPageFinished(WebView view, String url) {
-                BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
-                SleepTimerManager.setActiveWebView(MainActivity.this, view);
-                SessionBackupManager.recordVisit(MainActivity.this, url, view.getTitle());
-                SessionBackupManager.maybeRestoreOnce(MainActivity.this, view);
-                MediaOverlayManager.injectOverlay(MainActivity.this, view, url);
-            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
-            if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
-                    isLoading = false;
-                    if (reloadBtn != null) reloadBtn.setText("↻");
-                    if (web3Enabled && view != null) {
-                        view.evaluateJavascript(
-                            "window.ethereum=window.ethereum||{isMetaMask:true,chainId:()=>CYdhSBridge.chainId()," +
-                            "request:async(a)=>{if(a&&a.method==='eth_requestAccounts')return JSON.parse(CYdhSBridge.requestAccounts());" +
-                            "if(a&&a.method==='eth_chainId')return CYdhSBridge.chainId();" +
-                            "if(a&&a.method==='personal_sign'){CYdhSBridge.signMessage(JSON.stringify(a.params));return '0x0';}return null;}};",
-                            null
-                        );
-                        view.evaluateJavascript(
-                            "document.querySelectorAll('video,audio,source').forEach(el=>{if(el.src)CYdhSBridge.captureMedia(el.src);});",
-                            null
-                        );
-                    }
-                    if (url != null && !url.contains("cydhs.local") && !url.startsWith("data:") && !url.startsWith("file://")) {
-                        if (!url.startsWith(PROXY_BASE)) {
-                            TabItem cur = tabs.get(activeTab);
-                            cur.url = url;
-                            if (!TextUtils.isEmpty(view.getTitle())) cur.title = view.getTitle();
-                            if (urlInput != null) urlInput.setText(url);
-                            if (!incognito) addHistory(url);
-                        }
-                    }
-                    updateSecurityBadge(url);
-                }
-            });
-
-            webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onCreateWindow(android.webkit.WebView _v, boolean _d, boolean _g, android.os.Message _m) {
-                return BrowserEssentialsHelper.handleCreateWindow(BrowserEssentialsHelper.activityOf(_v), _v, _d, _g, _m);
-            }
-
-            @Override
-            public boolean onShowFileChooser(android.webkit.WebView _v, android.webkit.ValueCallback<android.net.Uri[]> _cb, android.webkit.WebChromeClient.FileChooserParams _fp) {
-                return BrowserEssentialsHelper.handleFileChooser(BrowserEssentialsHelper.activityOf(_v), _cb, _fp);
-            }
-
-            @Override
-            public void onShowCustomView(android.view.View _cv, android.webkit.WebChromeClient.CustomViewCallback _cb) {
-                BrowserEssentialsHelper.onShowCustomView(MainActivity.this, _cv, _cb);
-            }
-
-            @Override
-            public void onHideCustomView() {
-                BrowserEssentialsHelper.onHideCustomView(MainActivity.this);
-            }
-
-            @Override
-            public boolean onJsAlert(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
-                return BrowserEssentialsHelper.handleJsAlert(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
-            }
-
-            @Override
-            public boolean onJsConfirm(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
-                return BrowserEssentialsHelper.handleJsConfirm(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
-            }
-
-            @Override
-            public boolean onJsPrompt(android.webkit.WebView _v, String _u, String _m, String _dv, android.webkit.JsPromptResult _r) {
-                return BrowserEssentialsHelper.handleJsPrompt(BrowserEssentialsHelper.activityOf(_v), _u, _m, _dv, _r);
-            }
-
-            @Override
-            public void onPermissionRequest(android.webkit.PermissionRequest _r) {
-                BrowserEssentialsHelper.handlePermissionRequest(MainActivity.this, _r);
-            }
-
-            @Override
-            public void onGeolocationPermissionsShowPrompt(String _o, android.webkit.GeolocationPermissions.Callback _cb) {
-                BrowserEssentialsHelper.handleGeolocationPrompt(MainActivity.this, _o, _cb);
-            }
-
-                @Override
-                public void onProgressChanged(WebView view, int newProgress) {
-                    if (progressBar == null) return;
-                    if (newProgress < 100) {
-                        progressBar.setVisibility(View.VISIBLE);
-                        progressBar.setProgress(newProgress);
-                    } else {
-                        progressBar.setVisibility(View.INVISIBLE);
-                    }
-                }
-                @Override
-                public void onReceivedTitle(WebView view, String title) {
-                    if (!TextUtils.isEmpty(title) && activeTab >= 0 && activeTab < tabs.size()) {
-                        tabs.get(activeTab).title = title;
-                    }
-                }
-            });
+            webView = createTabWebView(tabs.get(activeTab).id);
+            tabPool.registerExistingWebView(tabs.get(activeTab).id, webView, tabs.get(activeTab).url, tabs.get(activeTab).title);
 
             // Bottom nav
             LinearLayout bottomNav = new LinearLayout(this);
@@ -615,7 +463,7 @@ public class MainActivity extends AppCompatActivity {
             root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
             DailyFeaturesPack.polishAndAugmentQuickBar(MainActivity.this, quickScroll, webView, () -> DownloadQueueManager.showQueueDialog(MainActivity.this), () -> BrowserPowerPack.showPowerMenu(MainActivity.this, webView, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); }, () -> EmbeddedMediaEngine.showDownloadSheet(MainActivity.this, webView, webView != null ? webView.getUrl() : "", mediaLinks, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); })));
         root.addView(quickScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(tabContainer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             root.addView(bottomNav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             setContentView(root);
@@ -805,10 +653,202 @@ public class MainActivity extends AppCompatActivity {
             .show();
     }
 
-    private void applyWebSettings() {
-        WebSettings ws = webView.getSettings();
+    private WebView createTabWebView(String tabId) {
+        final WebView wv = new WebView(this);
+        wv.setBackgroundColor(0xFFFFFFFF);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
+        wv.addJavascriptInterface(new Web3Bridge(), "CYdhSBridge");
+        MediaOverlayManager.attachBridge(MainActivity.this, wv);
+        applyWebSettingsTo(wv);
+            wv.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+                if (BlobDownloadHelper.handleDownloadStart(MainActivity.this, url, userAgent, contentDisposition, mimetype)) return;
+                if (url != null && (url.startsWith("magnet:") || url.endsWith(".torrent") || "application/x-bittorrent".equals(mimetype))) {
+                    handleTorrent(url);
+                    return;
+                }
+                enqueueDownload(url, contentDisposition, mimetype);
+            });
+
+            wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView _v, android.webkit.RenderProcessGoneDetail _d) {
+                return BrowserEssentialsHelper.handleRenderProcessGone(BrowserEssentialsHelper.activityOf(_v), _v);
+            }
+
+            @Override
+            public void onReceivedSslError(android.webkit.WebView _v, android.webkit.SslErrorHandler _h, android.net.http.SslError _e) {
+                BrowserEssentialsHelper.handleSslError(BrowserEssentialsHelper.activityOf(_v), _h, _e);
+            }
+
+            @Override
+            public void onReceivedHttpAuthRequest(android.webkit.WebView _v, android.webkit.HttpAuthHandler _h, String _host, String _realm) {
+                BrowserEssentialsHelper.handleHttpAuth(BrowserEssentialsHelper.activityOf(_v), _h, _host, _realm);
+            }
+
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            String __u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
+            android.webkit.WebResourceResponse __blk = BrowserPowerPack.blockIfAd(__u, cydhsPageHost);
+            if (__blk != null) return __blk;
+            if (BrowserPowerPack.isSniffableMediaUrl(__u)) {
+                runOnUiThread(() -> { if (mediaLinks != null && !mediaLinks.contains(__u)) { mediaLinks.add(0, __u); if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1); } });
+            }
+                    if (request != null && request.getUrl() != null) {
+                        String urlStr = request.getUrl().toString();
+                        String host = request.getUrl().getHost();
+                        if (false && adBlock && host != null && isAdHost(host)) {
+                            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                        }
+                        if (urlStr.contains(".mp4") || urlStr.contains(".m3u8") || urlStr.contains(".mp3") || urlStr.contains(".webm")) {
+                            if (!mediaLinks.contains(urlStr)) mediaLinks.add(0, urlStr);
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request);
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        if (DeepLinkHelper.handle(view.getContext(), view, request)) return true;
+                    Uri u = request.getUrl();
+                    if (u == null) return false;
+                    String scheme = u.getScheme();
+                    if ("magnet".equals(scheme) || u.toString().endsWith(".torrent")) {
+                        handleTorrent(u.toString());
+                        return true;
+                    }
+                    if ("http".equals(scheme) || "https".equals(scheme) || "file".equals(scheme)) return false;
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, u));
+                        return true;
+                    } catch (Exception ignored) { return false; }
+                }
+
+                @Override
+                public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                BrowserEssentialsHelper.onPageStarted(BrowserEssentialsHelper.activityOf(view), view, url);
+            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
+                    if (view == wv) {
+                        isLoading = true;
+                        if (reloadBtn != null) reloadBtn.setText("×");
+                        updateSecurityBadge(url);
+                    }
+                }
+
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
+                SleepTimerManager.setActiveWebView(MainActivity.this, view);
+                SessionBackupManager.recordVisit(MainActivity.this, url, view.getTitle());
+                SessionBackupManager.maybeRestoreOnce(MainActivity.this, view);
+                MediaOverlayManager.injectOverlay(MainActivity.this, view, url);
+            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
+            if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
+                    LiveTabPool.onPageFinished(view, url);
+                    if (view == wv) {
+                        isLoading = false;
+                        if (reloadBtn != null) reloadBtn.setText("↻");
+                    }
+                    if (web3Enabled && view != null) {
+                        view.evaluateJavascript(
+                            "window.ethereum=window.ethereum||{isMetaMask:true,chainId:()=>CYdhSBridge.chainId()," +
+                            "request:async(a)=>{if(a&&a.method==='eth_requestAccounts')return JSON.parse(CYdhSBridge.requestAccounts());" +
+                            "if(a&&a.method==='eth_chainId')return CYdhSBridge.chainId();" +
+                            "if(a&&a.method==='personal_sign'){CYdhSBridge.signMessage(JSON.stringify(a.params));return '0x0';}return null;}};",
+                            null
+                        );
+                        view.evaluateJavascript(
+                            "document.querySelectorAll('video,audio,source').forEach(el=>{if(el.src)CYdhSBridge.captureMedia(el.src);});",
+                            null
+                        );
+                    }
+                    if (url != null && !url.contains("cydhs.local") && !url.startsWith("data:") && !url.startsWith("file://")) {
+                        if (!url.startsWith(PROXY_BASE)) {
+                            if (view == wv && activeTab >= 0 && activeTab < tabs.size()) {
+                                TabItem cur = tabs.get(activeTab);
+                                cur.url = url;
+                                if (!TextUtils.isEmpty(view.getTitle())) cur.title = view.getTitle();
+                                if (urlInput != null) urlInput.setText(url);
+                            }
+                            if (!incognito) addHistory(url);
+                        }
+                    }
+                    if (view == wv) updateSecurityBadge(url);
+                }
+            });
+
+            wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(android.webkit.WebView _v, boolean _d, boolean _g, android.os.Message _m) {
+                return BrowserEssentialsHelper.handleCreateWindow(BrowserEssentialsHelper.activityOf(_v), _v, _d, _g, _m);
+            }
+
+            @Override
+            public boolean onShowFileChooser(android.webkit.WebView _v, android.webkit.ValueCallback<android.net.Uri[]> _cb, android.webkit.WebChromeClient.FileChooserParams _fp) {
+                return BrowserEssentialsHelper.handleFileChooser(BrowserEssentialsHelper.activityOf(_v), _cb, _fp);
+            }
+
+            @Override
+            public void onShowCustomView(android.view.View _cv, android.webkit.WebChromeClient.CustomViewCallback _cb) {
+                BrowserEssentialsHelper.onShowCustomView(MainActivity.this, _cv, _cb);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                BrowserEssentialsHelper.onHideCustomView(MainActivity.this);
+            }
+
+            @Override
+            public boolean onJsAlert(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsAlert(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsConfirm(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsConfirm(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsPrompt(android.webkit.WebView _v, String _u, String _m, String _dv, android.webkit.JsPromptResult _r) {
+                return BrowserEssentialsHelper.handleJsPrompt(BrowserEssentialsHelper.activityOf(_v), _u, _m, _dv, _r);
+            }
+
+            @Override
+            public void onPermissionRequest(android.webkit.PermissionRequest _r) {
+                BrowserEssentialsHelper.handlePermissionRequest(MainActivity.this, _r);
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String _o, android.webkit.GeolocationPermissions.Callback _cb) {
+                BrowserEssentialsHelper.handleGeolocationPrompt(MainActivity.this, _o, _cb);
+            }
+
+                @Override
+                public void onProgressChanged(WebView view, int newProgress) {
+                    if (progressBar == null || view != wv) return;
+                    if (newProgress < 100) {
+                        progressBar.setVisibility(View.VISIBLE);
+                        progressBar.setProgress(newProgress);
+                    } else {
+                        progressBar.setVisibility(View.INVISIBLE);
+                    }
+                }
+                @Override
+                public void onReceivedTitle(WebView view, String title) {
+                    if (!TextUtils.isEmpty(title) && view == wv && activeTab >= 0 && activeTab < tabs.size()) {
+                        tabs.get(activeTab).title = title;
+                    }
+                }
+            });
+
+        return wv;
+    }
+
+    private void applyWebSettingsTo(WebView wv) {
+        if (wv == null) return;
+        WebSettings ws = wv.getSettings();
         ws.setJavaScriptEnabled(true);
-        BrowserEssentialsHelper.configureWebView(webView);
+        BrowserEssentialsHelper.configureWebView(wv);
         ws.setDomStorageEnabled(true);
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
@@ -818,6 +858,10 @@ public class MainActivity extends AppCompatActivity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         ws.setUserAgentString(desktopMode ? DESKTOP_UA : null);
         ws.setCacheMode(incognito ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_DEFAULT);
+    }
+
+    private void applyWebSettings() {
+        applyWebSettingsTo(webView);
     }
 
     private boolean isAdHost(String host) {
@@ -928,19 +972,69 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void switchToTab(int idx) {
+        if (idx < 0 || idx >= tabs.size()) return;
+        activeTab = idx;
+        updateTabCount();
+        TabItem ti = tabs.get(activeTab);
+        if (tabPool != null) {
+            String goUrl = "about:home".equals(ti.url) ? "" : ti.url;
+            WebView w = tabPool.switchTo(ti.id, goUrl, id -> createTabWebView(id), !TextUtils.isEmpty(goUrl));
+            if (w != null) {
+                webView = w;
+                if ("about:home".equals(ti.url) && TextUtils.isEmpty(w.getUrl())) {
+                    openTabUrl("about:home");
+                }
+            }
+        } else {
+            openTabUrl(ti.url);
+        }
+    }
+
+    private void closeTabAt(int idx) {
+        if (idx < 0 || idx >= tabs.size()) return;
+        TabItem removed = tabs.remove(idx);
+        if (tabPool != null) tabPool.removeTab(removed.id);
+        if (tabs.isEmpty()) {
+            tabs.add(new TabItem("New Tab", "about:home"));
+            activeTab = 0;
+            switchToTab(0);
+            openTabUrl("about:home");
+            return;
+        }
+        if (activeTab >= tabs.size()) activeTab = tabs.size() - 1;
+        else if (idx < activeTab) activeTab--;
+        switchToTab(activeTab);
+    }
+
     private void newTab(String url) {
         if (tabs.size() >= MAX_TABS) { Toast.makeText(this, "Maks " + MAX_TABS + " tab", Toast.LENGTH_SHORT).show(); return; }
-        tabs.add(new TabItem("New Tab", url));
+        TabItem ti = new TabItem("New Tab", url);
+        tabs.add(ti);
         activeTab = tabs.size() - 1;
         updateTabCount();
+        if (tabPool != null) {
+            WebView w = tabPool.switchTo(ti.id, "", id -> createTabWebView(id), false);
+            if (w != null) webView = w;
+        }
         openTabUrl(url);
     }
 
     private void showTabDialog() {
         String[] labels = new String[tabs.size()];
-        for (int i = 0; i < tabs.size(); i++) labels[i] = (i == activeTab ? "● " : "") + (TextUtils.isEmpty(tabs.get(i).title) ? tabs.get(i).url : tabs.get(i).title);
-        new AlertDialog.Builder(this).setTitle("Tabs").setItems(labels, (d, i) -> { activeTab = i; updateTabCount(); openTabUrl(tabs.get(activeTab).url); })
-            .setPositiveButton("Tab Baru", (d, w) -> newTab("about:home")).show();
+        for (int i = 0; i < tabs.size(); i++) {
+            TabItem t = tabs.get(i);
+            String pin = (tabPool != null && tabPool.isPinned(t.id)) ? "📌 " : "";
+            String nm = TextUtils.isEmpty(t.title) ? t.url : t.title;
+            labels[i] = (i == activeTab ? "● " : "") + pin + nm;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("Tabs (" + tabs.size() + ") • Anti-Refresh")
+            .setItems(labels, (d, i) -> switchToTab(i))
+            .setPositiveButton("Tab Baru", (d, w) -> newTab("about:home"))
+            .setNeutralButton("Tutup Tab Ini", (d, w) -> closeTabAt(activeTab))
+            .setNegativeButton("RAM / Pin", (d, w) -> LiveTabPool.showSettingsDialog(this))
+            .show();
     }
 
     private void showMenuDialog() {
@@ -1132,5 +1226,17 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         BrowserEssentialsHelper.onNewIntent(this, intent);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        LiveTabPool.onTrimMemory(level);
+    }
+
+    @Override
+    protected void onDestroy() {
+        LiveTabPool.destroyActive();
+        super.onDestroy();
     }
 }

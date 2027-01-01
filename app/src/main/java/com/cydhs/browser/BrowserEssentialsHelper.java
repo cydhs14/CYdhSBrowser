@@ -174,6 +174,7 @@ public class BrowserEssentialsHelper {
         attachEnhancements(act, wv);
         BlobDownloadHelper.injectInterceptor(wv);
         ForceDarkHelper.applyIfEnabled(act, wv, url);
+        LiveTabPool.onPageFinished(wv, url);
         wv.post(() -> updateSecurityBadge(act, wv, url));
         CrashCatcher.showIfPending(act);
         checkAndConsumeIntentUrl(act, wv);
@@ -842,10 +843,11 @@ public class BrowserEssentialsHelper {
                 "🔒 Kunci Layar Browser Utama: " + (lkM ? "ON" : "OFF"),
                 "🕵 Kunci Layar Incognito: " + (lkI ? "ON" : "OFF"),
                 "🚫 Anti-Screenshot Incognito (FLAG_SECURE): " + (secI ? "ON" : "OFF"),
-                "🐞 Lihat Log Crash Terakhir" + (hasCrash ? " (ADA!)" : " (Kosong)")
+                "🐞 Lihat Log Crash Terakhir" + (hasCrash ? " (ADA!)" : " (Kosong)"),
+                "📑 Live Tab Engine (Anti-Refresh & RAM)"
         };
         new AlertDialog.Builder(act)
-                .setTitle("🛠 Essentials Hub v6.2")
+                .setTitle("🛠 Essentials Hub v6.3")
                 .setItems(items, (d, i) -> {
                     switch (i) {
                         case 0: DownloadHubManager.showDialog(act); break;
@@ -876,6 +878,7 @@ public class BrowserEssentialsHelper {
                             Toast.makeText(act, "Anti-Screenshot Incognito: " + (!secI ? "ON" : "OFF") + " (berlaku saat buka Incognito)", Toast.LENGTH_SHORT).show();
                             break;
                         case 9: CrashCatcher.showDialog(act); break;
+                        case 10: LiveTabPool.showSettingsDialog(act); break;
                     }
                 })
                 .setNegativeButton("Tutup", null)

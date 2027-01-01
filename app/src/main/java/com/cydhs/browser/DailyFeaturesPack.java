@@ -229,33 +229,34 @@ public class DailyFeaturesPack {
             }
         }
 
-        addChip(activity, row, "VID", "#059669", v -> MediaOverlayManager.showAllDetectedSheet(activity, webView, null));
-        addChip(activity, row, "EXT", "#EA580C", v -> ExtensionManager.showManagerDialog(activity, webView));
+        addChip(activity, row, "VID", "#059669", v -> MediaOverlayManager.showAllDetectedSheet(activity, LiveTabPool.activeOr(webView), null));
+        addChip(activity, row, "EXT", "#EA580C", v -> ExtensionManager.showManagerDialog(activity, LiveTabPool.activeOr(webView)));
         addChip(activity, row, "QUEUE", "#0284C7", v -> { if (openQueue != null) openQueue.run(); });
-        addChip(activity, row, "TR", "#0891B2", v -> BrowserProPackV5.showTranslateDialog(activity, webView));
-        addChip(activity, row, "FIND", "#0F766E", v -> showFindInPage(activity, null, webView));
-        addChip(activity, row, "PiP", "#7C3AED", v -> enterPip(activity, webView));
-        addChip(activity, row, "DEV", "#475569", v -> BrowserProPackV5.showDevTools(activity, webView));
-        addChip(activity, row, "VAULT", "#9333EA", v -> BrowserProPackV5.showVaultDialog(activity, webView));
-        addChip(activity, row, "SITE", "#1D4ED8", v -> BrowserProPackV5.showSiteSettings(activity, webView));
-        addChip(activity, row, "PDF", "#BE123C", v -> BrowserProPackV5.exportPdf(activity, webView));
-        addChip(activity, row, "INC", "#312E81", v -> openIncognito(activity, webView != null ? webView.getUrl() : "https://www.google.com/"));
-        addChip(activity, row, "SRCH", "#2563EB", v -> SearchEngineHelper.showSearchDialog(activity, webView));
-        addChip(activity, row, "AI", "#0D9488", v -> LocalAiAssistant.showMenu(activity, webView));
-        addChip(activity, row, "CK", "#B45309", v -> YtdlpCookieHelper.showCookieDialog(activity, webView != null ? webView.getUrl() : ""));
+        addChip(activity, row, "TR", "#0891B2", v -> BrowserProPackV5.showTranslateDialog(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "FIND", "#0F766E", v -> showFindInPage(activity, null, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "PiP", "#7C3AED", v -> enterPip(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "DEV", "#475569", v -> BrowserProPackV5.showDevTools(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "VAULT", "#9333EA", v -> BrowserProPackV5.showVaultDialog(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "SITE", "#1D4ED8", v -> BrowserProPackV5.showSiteSettings(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "PDF", "#BE123C", v -> BrowserProPackV5.exportPdf(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "INC", "#312E81", v -> openIncognito(activity, LiveTabPool.activeOr(webView) != null ? LiveTabPool.activeOr(webView).getUrl() : "https://www.google.com/"));
+        addChip(activity, row, "SRCH", "#2563EB", v -> SearchEngineHelper.showSearchDialog(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "AI", "#0D9488", v -> LocalAiAssistant.showMenu(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "CK", "#B45309", v -> YtdlpCookieHelper.showCookieDialog(activity, LiveTabPool.activeOr(webView) != null ? LiveTabPool.activeOr(webView).getUrl() : ""));
         addChip(activity, row, "SPLIT", "#4338CA", v -> {
             android.content.Intent si = new android.content.Intent(activity, SplitScreenActivity.class);
             if (webView != null && webView.getUrl() != null) si.putExtra(SplitScreenActivity.EXTRA_TOP_URL, webView.getUrl());
             activity.startActivity(si);
         });
-        addChip(activity, row, "SESS", "#0369A1", v -> SessionBackupManager.showHubDialog(activity, webView));
-        addChip(activity, row, "SLEEP", "#6D28D9", v -> SleepTimerManager.showDialog(activity, webView));
+        addChip(activity, row, "SESS", "#0369A1", v -> SessionBackupManager.showHubDialog(activity, LiveTabPool.activeOr(webView)));
+        addChip(activity, row, "SLEEP", "#6D28D9", v -> SleepTimerManager.showDialog(activity, LiveTabPool.activeOr(webView)));
         addChip(activity, row, "QR", "#15803D", v -> {
             android.content.Intent qi = new android.content.Intent(activity, QrToolActivity.class);
             if (webView != null && webView.getUrl() != null) qi.putExtra(QrToolActivity.EXTRA_TEXT, webView.getUrl());
             activity.startActivityForResult(qi, QrToolActivity.REQ_QR_SCAN);
         });
-        addChip(activity, row, "ESS", "#0F766E", v -> BrowserEssentialsHelper.showEssentialsHub(activity, webView));
+        addChip(activity, row, "TABS", "#2563EB", v -> LiveTabPool.showSettingsDialog(activity));
+        addChip(activity, row, "ESS", "#0F766E", v -> BrowserEssentialsHelper.showEssentialsHub(activity, LiveTabPool.activeOr(webView)));
         addChip(activity, row, "PWR", "#334155", v -> { if (openPower != null) openPower.run(); });
     }
 

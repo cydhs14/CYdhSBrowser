@@ -47,8 +47,8 @@ android {
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 13
-        versionName "6.2-essentials"
+        versionCode 14
+        versionName "6.3-livetabs"
     }
 
     buildTypes {
