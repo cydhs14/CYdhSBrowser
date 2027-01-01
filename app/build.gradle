@@ -18,7 +18,7 @@ android {
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 6
+        versionCode 7
         versionName "4.0-pro-standalone"
     }
 
@@ -38,6 +38,7 @@ dependencies {
     implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
     implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
     implementation "io.github.junkfood02.youtubedl-android:aria2c:0.18.1"
+
 
     implementation "androidx.appcompat:appcompat:1.7.0"
     implementation "com.google.android.material:material:1.12.0"
