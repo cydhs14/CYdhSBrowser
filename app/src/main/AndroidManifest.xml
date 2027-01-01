@@ -2,9 +2,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="CYdhSBrowser"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/Theme.CYdhSBrowser">
         <activity
             android:name=".MainActivity"
             android:exported="true"

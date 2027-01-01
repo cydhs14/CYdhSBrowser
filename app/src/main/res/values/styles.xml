@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CYdhSBrowser" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="android:statusBarColor">#090D16</item>
+        <item name="android:navigationBarColor">#0B1120</item>
+    </style>
+</resources>
