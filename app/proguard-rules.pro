@@ -6,3 +6,4 @@
 -keep class kotlin.Unit { *; }
 -keep class kotlin.jvm.functions.** { *; }
 -keepattributes Signature,InnerClasses,EnclosingMethod,Annotation,*Annotation*
+-keep class com.google.zxing.** { *; }

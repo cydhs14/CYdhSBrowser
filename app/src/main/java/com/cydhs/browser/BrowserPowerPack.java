@@ -207,7 +207,15 @@ public class BrowserPowerPack {
                 "🔄 Update Engine yt-dlp (Nightly)",
                 "🗑 Bersihkan Cache Temp yt-dlp",
                 "🎯 Tombol Download per Video: " + (MediaOverlayManager.isEnabled() ? "ON" : "OFF"),
-                "🎞 Lihat Media Terkelompok (Anti Bingung)"
+                "🎞 Lihat Media Terkelompok (Anti Bingung)",
+                "🔍 Cari Cepat + Autocomplete Google & Bangs",
+                "🌐 Ganti Default Search Engine (Saat ini: " + SearchEngineHelper.getEngineLabel(activity) + ")",
+                "🤖 AI Lokal Qwen (Ringkas / Tanya / .srt)",
+                "🍪 Export cookies.txt untuk yt-dlp",
+                "◫ Split-Screen Dual WebView",
+                "🗂 Sesi, Tab Grid & Backup Bookmark .html",
+                "🌙 Sleep Timer & Remote Media (-15s / +15s)",
+                "📷 QR Code Share & Scanner Kamera"
         };
 
         new AlertDialog.Builder(activity)
@@ -286,6 +294,20 @@ public class BrowserPowerPack {
                         case 20: EmbeddedMediaEngine.updateEngineAsync(activity, true, logCb); break;
                         case 22: MediaOverlayManager.toggleEnabled(activity, webView); break;
                         case 23: MediaOverlayManager.showAllDetectedSheet(activity, webView, null); break;
+                        case 24: SearchEngineHelper.showSearchDialog(activity, webView); break;
+                        case 25: SearchEngineHelper.showEnginePicker(activity, webView); break;
+                        case 26: LocalAiAssistant.showMenu(activity, webView); break;
+                        case 27: YtdlpCookieHelper.showCookieDialog(activity, curUrl); break;
+                        case 28: {
+                            android.content.Intent si = new android.content.Intent(activity, SplitScreenActivity.class);
+                            si.putExtra(SplitScreenActivity.EXTRA_TOP_URL, curUrl);
+                            activity.startActivity(si); break; }
+                        case 29: SessionBackupManager.showHubDialog(activity, webView); break;
+                        case 30: SleepTimerManager.showDialog(activity, webView); break;
+                        case 31: {
+                            android.content.Intent qi = new android.content.Intent(activity, QrToolActivity.class);
+                            qi.putExtra(QrToolActivity.EXTRA_TEXT, curUrl);
+                            activity.startActivityForResult(qi, QrToolActivity.REQ_QR_SCAN); break; }
                         case 21:
                             try {
                                 File c = activity.getExternalCacheDir();

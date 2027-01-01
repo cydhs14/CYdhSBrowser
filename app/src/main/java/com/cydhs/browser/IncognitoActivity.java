@@ -170,7 +170,7 @@ public class IncognitoActivity extends Activity {
         setContentView(root);
 
         String startUrl = getIntent().getStringExtra(EXTRA_URL);
-        if (TextUtils.isEmpty(startUrl) || !startUrl.startsWith("http")) startUrl = "https://duckduckgo.com";
+        if (TextUtils.isEmpty(startUrl) || !startUrl.startsWith("http")) startUrl = "https://www.google.com/";
         loadInput(startUrl);
         Toast.makeText(this, "Incognito aktif (cookie & riwayat terpisah)", Toast.LENGTH_SHORT).show();
     }

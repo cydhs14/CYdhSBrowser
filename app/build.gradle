@@ -47,8 +47,8 @@ android {
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName "5.1-media-btn"
+        versionCode 10
+        versionName "6.0-ultimate"
     }
 
     buildTypes {
@@ -66,6 +66,8 @@ android {
 }
 
 dependencies {
+    implementation 'com.google.zxing:core:3.5.3'
+
     implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
     implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
     implementation "io.github.junkfood02.youtubedl-android:aria2c:0.18.1"

@@ -23,6 +23,8 @@
 
         <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
+        <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:extractNativeLibs="true"
         android:label="CYdhSBrowser"
@@ -63,5 +65,17 @@
             android:process=":incognito"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.CYdhSBrowser" />
+            <activity android:name=".SplitScreenActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".QrToolActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+        <receiver android:name=".MediaRemoteReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.cydhs.browser.ACTION_SEEK_BACK" />
+                <action android:name="com.cydhs.browser.ACTION_SEEK_FWD" />
+                <action android:name="com.cydhs.browser.ACTION_TOGGLE_PLAY" />
+                <action android:name="com.cydhs.browser.ACTION_STOP_SLEEP" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

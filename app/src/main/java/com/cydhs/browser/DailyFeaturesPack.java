@@ -239,7 +239,22 @@ public class DailyFeaturesPack {
         addChip(activity, row, "VAULT", "#9333EA", v -> BrowserProPackV5.showVaultDialog(activity, webView));
         addChip(activity, row, "SITE", "#1D4ED8", v -> BrowserProPackV5.showSiteSettings(activity, webView));
         addChip(activity, row, "PDF", "#BE123C", v -> BrowserProPackV5.exportPdf(activity, webView));
-        addChip(activity, row, "INC", "#312E81", v -> openIncognito(activity, webView != null ? webView.getUrl() : "https://duckduckgo.com"));
+        addChip(activity, row, "INC", "#312E81", v -> openIncognito(activity, webView != null ? webView.getUrl() : "https://www.google.com/"));
+        addChip(activity, row, "SRCH", "#2563EB", v -> SearchEngineHelper.showSearchDialog(activity, webView));
+        addChip(activity, row, "AI", "#0D9488", v -> LocalAiAssistant.showMenu(activity, webView));
+        addChip(activity, row, "CK", "#B45309", v -> YtdlpCookieHelper.showCookieDialog(activity, webView != null ? webView.getUrl() : ""));
+        addChip(activity, row, "SPLIT", "#4338CA", v -> {
+            android.content.Intent si = new android.content.Intent(activity, SplitScreenActivity.class);
+            if (webView != null && webView.getUrl() != null) si.putExtra(SplitScreenActivity.EXTRA_TOP_URL, webView.getUrl());
+            activity.startActivity(si);
+        });
+        addChip(activity, row, "SESS", "#0369A1", v -> SessionBackupManager.showHubDialog(activity, webView));
+        addChip(activity, row, "SLEEP", "#6D28D9", v -> SleepTimerManager.showDialog(activity, webView));
+        addChip(activity, row, "QR", "#15803D", v -> {
+            android.content.Intent qi = new android.content.Intent(activity, QrToolActivity.class);
+            if (webView != null && webView.getUrl() != null) qi.putExtra(QrToolActivity.EXTRA_TEXT, webView.getUrl());
+            activity.startActivityForResult(qi, QrToolActivity.REQ_QR_SCAN);
+        });
         addChip(activity, row, "PWR", "#334155", v -> { if (openPower != null) openPower.run(); });
     }
 

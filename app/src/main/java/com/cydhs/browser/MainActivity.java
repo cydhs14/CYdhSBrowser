@@ -133,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
         "<div class='grid'>" +
         "<a class='tile' href='https://react.dev'><div class='dot'>R</div><div class='lbl'>React</div></a>" +
         "<a class='tile' href='https://github.com/cydhs14/CYdhSBrowser'><div class='dot'>GH</div><div class='lbl'>Repo</div></a>" +
-        "<a class='tile' href='https://duckduckgo.com'><div class='dot'>DDG</div><div class='lbl'>Search</div></a>" +
+        "<a class='tile' href='https://www.google.com/'><div class='dot'>DDG</div><div class='lbl'>Search</div></a>" +
         "<a class='tile' href='https://app.uniswap.org'><div class='dot'>UNI</div><div class='lbl'>Web3 DEX</div></a>" +
         "<a class='tile' href='https://developer.mozilla.org'><div class='dot'>MDN</div><div class='lbl'>MDN</div></a>" +
         "<a class='tile' href='https://example.com'><div class='dot'>EX</div><div class='lbl'>Example</div></a>" +
@@ -478,6 +478,9 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+                SleepTimerManager.setActiveWebView(MainActivity.this, view);
+                SessionBackupManager.recordVisit(MainActivity.this, url, view.getTitle());
+                SessionBackupManager.maybeRestoreOnce(MainActivity.this, view);
                 MediaOverlayManager.injectOverlay(MainActivity.this, view, url);
             try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
             if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
@@ -583,6 +586,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (SessionBackupManager.handleActivityResult(this, requestCode, resultCode, data)) return;
+        if (QrToolActivity.handleScanResult(this, requestCode, resultCode, data)) return;
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 901 && resultCode == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();

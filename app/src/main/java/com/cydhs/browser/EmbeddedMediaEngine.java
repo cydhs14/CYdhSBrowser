@@ -498,7 +498,9 @@ public class EmbeddedMediaEngine {
     private static YoutubeDLRequest buildRequest(File stageDir, String url, String userAgent, File cookieFile,
                                                  String mode, boolean useCookiesAndUa, boolean relaxedFormat) {
         YoutubeDLRequest req = new YoutubeDLRequest(url);
-        req.addOption("--no-playlist");
+        java.io.File _cyCk = YtdlpCookieHelper.getUsableCookieFile(ctx);
+                if (_cyCk != null) req.addOption("--cookies", _cyCk.getAbsolutePath());
+                req.addOption("--no-playlist");
         req.addOption("--no-mtime");
         req.addOption("--restrict-filenames");
         req.addOption("--newline");
