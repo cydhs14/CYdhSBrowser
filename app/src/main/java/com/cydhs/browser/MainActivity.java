@@ -1,5 +1,6 @@
 package com.cydhs.browser;
 
+import java.io.ByteArrayOutputStream;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ClipData;
@@ -221,7 +222,7 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     String entry = "OFFLINE_BUNDLE: " + indexFile.getAbsolutePath();
-                    offlinePages.add(0, entry);
+                    OfflinePage opBundle = new OfflinePage(); opBundle.title = (TextUtils.isEmpty(title) ? "Offline Page" : title); opBundle.sourceUrl = (pageUrl != null ? pageUrl : ""); opBundle.filePath = indexFile.getAbsolutePath(); opBundle.savedAt = System.currentTimeMillis(); offlinePages.add(0, opBundle);
                     saveState();
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved entire page (" + map.size() + " aset)", Toast.LENGTH_SHORT).show());
                 } catch (Exception e) {
