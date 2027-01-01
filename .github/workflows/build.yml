@@ -22,9 +22,8 @@ jobs:
           set -e
           SDK_ROOT="$HOME/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
-          cd /tmp
-          curl -fsSL -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q -o cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q -o /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
           mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
 
           export ANDROID_HOME="$SDK_ROOT"
@@ -44,6 +43,7 @@ jobs:
       - name: Setup Gradle Wrapper & Build Debug APK
         run: |
           set -e
+          cd "$GITHUB_WORKSPACE"
           if ! command -v gradle >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq gradle
           fi
@@ -52,6 +52,11 @@ jobs:
           fi
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
+          test "$(stat -c%s "$APK")" -gt 102400
 
       - name: Upload CYdhSBrowser APK
         uses: actions/upload-artifact@v4
