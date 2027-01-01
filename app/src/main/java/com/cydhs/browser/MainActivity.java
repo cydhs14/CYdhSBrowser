@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -21,6 +22,7 @@ import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.net.URLEncoder;
@@ -31,194 +33,195 @@ public class MainActivity extends Activity {
     private ProgressBar progressBar;
     private TextView modeBadge;
     private String lastRealUrl = "https://react.dev";
-    private String currentMode = "WEB";
 
     private static final String PROXY_BASE = "http://127.0.0.1:8787/fetch";
 
     private static final String HOME_HTML =
         "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
         "<style>" +
-        "*{box-sizing:border-box;margin:0;padding:0}" +
-        "body{background:#090D16;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:28px 18px;}" +
-        ".brand{font-size:28px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(90deg,#38BDF8,#818CF8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}" +
-        ".sub{color:#94A3B8;font-size:13px;margin-top:6px;line-height:1.5;}" +
-        ".pill{display:inline-block;margin-top:12px;padding:5px 10px;border-radius:999px;background:#0F172A;border:1px solid #1E293B;color:#38BDF8;font-size:11px;font-weight:600;}" +
-        ".grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px;}" +
-        ".card{background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;text-decoration:none;color:#F8FAFC;display:block;}" +
-        ".card b{font-size:14px;display:block;}" +
-        ".card span{font-size:11px;color:#94A3B8;display:block;margin-top:4px;}" +
-        ".hint{margin-top:22px;background:#0F172A;border:1px solid #1E293B;border-radius:12px;padding:12px;font-size:12px;color:#CBD5E1;line-height:1.6;}" +
-        ".hint code{color:#38BDF8;background:#1E293B;padding:2px 5px;border-radius:5px;}" +
+        "body{background:#090D16;color:#E2E8F0;font-family:sans-serif;padding:24px 16px;margin:0;}" +
+        ".brand{font-size:26px;font-weight:800;color:#38BDF8;}" +
+        ".sub{color:#94A3B8;font-size:13px;margin-top:6px;}" +
+        ".card{display:block;background:#111827;border:1px solid #1F2937;border-radius:12px;padding:12px;margin-top:10px;color:#F8FAFC;text-decoration:none;}" +
+        "code{color:#38BDF8;}" +
         "</style></head><body>" +
         "<div class='brand'>CYdhSBrowser</div>" +
-        "<div class='sub'>Hybrid Android Browser + Assemblium v0.10.1 Engine</div>" +
-        "<div class='pill'>HTTP/3 &bull; PQ TLS 1.3 &bull; Reader &bull; JSON &bull; Links</div>" +
-        "<div class='grid'>" +
-        "<a class='card' href='https://react.dev'><b>React.dev</b><span>Uji render JS modern</span></a>" +
-        "<a class='card' href='https://example.com'><b>Example.com</b><span>Uji HTTP/3 &amp; PQ TLS</span></a>" +
-        "<a class='card' href='https://github.com'><b>GitHub</b><span>Repo &amp; Actions</span></a>" +
-        "<a class='card' href='https://www.tradingview.com'><b>TradingView</b><span>Chart XAU &amp; SP500</span></a>" +
-        "</div>" +
-        "<div class='hint'>" +
-        "<b>Mode Bawah Layar:</b><br>" +
-        "&bull; <code>GO</code> : WebView penuh (login, video, interaktif)<br>" +
-        "&bull; <code>MD</code> : Reader Mode bersih via Assemblium<br>" +
-        "&bull; <code>JSON</code> : Ekstrak struktur halaman untuk AI<br>" +
-        "&bull; <code>LINKS</code> : Daftar semua link di halaman<br><br>" +
-        "<i>Pastikan backend aktif di Termux:</i><br><code>python3 ~/assemblium_proxy.py</code>" +
-        "</div></body></html>";
+        "<div class='sub'>WebView + Assemblium Proxy (<code>127.0.0.1:8787</code>)</div>" +
+        "<a class='card' href='https://react.dev'><b>React.dev</b></a>" +
+        "<a class='card' href='https://example.com'><b>Example.com</b></a>" +
+        "<a class='card' href='https://github.com/cydhs14/CYdhSBrowser'><b>GitHub Repo</b></a>" +
+        "</body></html>";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        Window w = getWindow();
-        w.setStatusBarColor(Color.parseColor("#090D16"));
-        w.setNavigationBarColor(Color.parseColor("#0B1120"));
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            final String trace = Log.getStackTraceString(e);
+            runOnUiThread(() -> {
+                ScrollView sv = new ScrollView(this);
+                TextView tv = new TextView(this);
+                tv.setTextColor(Color.parseColor("#FCA5A5"));
+                tv.setBackgroundColor(Color.parseColor("#090D16"));
+                tv.setPadding(24, 24, 24, 24);
+                tv.setTextIsSelectable(true);
+                tv.setText("FATAL EXCEPTION:\n" + trace);
+                sv.addView(tv);
+                setContentView(sv);
+            });
+        });
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#090D16"));
+        try {
+            Window w = getWindow();
+            w.setStatusBarColor(Color.parseColor("#090D16"));
+            w.setNavigationBarColor(Color.parseColor("#0B1120"));
 
-        // --- Top Slim Header ---
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setBackgroundColor(Color.parseColor("#090D16"));
-        topBar.setPadding(dp(14), dp(8), dp(14), dp(6));
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackgroundColor(Color.parseColor("#090D16"));
 
-        TextView brand = new TextView(this);
-        brand.setText("CYdhSBrowser");
-        brand.setTextColor(Color.parseColor("#F8FAFC"));
-        brand.setTextSize(14f);
-        brand.setTypeface(null, Typeface.BOLD);
-        brand.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout topBar = new LinearLayout(this);
+            topBar.setOrientation(LinearLayout.HORIZONTAL);
+            topBar.setGravity(Gravity.CENTER_VERTICAL);
+            topBar.setPadding(dp(14), dp(8), dp(14), dp(6));
 
-        modeBadge = new TextView(this);
-        modeBadge.setText("WEB");
-        modeBadge.setTextColor(Color.parseColor("#38BDF8"));
-        modeBadge.setTextSize(10f);
-        modeBadge.setTypeface(null, Typeface.BOLD);
-        modeBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
-        modeBadge.setBackground(roundBg("#0F172A", "#1E293B", 99));
+            TextView brand = new TextView(this);
+            brand.setText("CYdhSBrowser");
+            brand.setTextColor(Color.parseColor("#F8FAFC"));
+            brand.setTextSize(14f);
+            brand.setTypeface(null, Typeface.BOLD);
+            brand.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        topBar.addView(brand);
-        topBar.addView(modeBadge);
+            modeBadge = new TextView(this);
+            modeBadge.setText("HOME");
+            modeBadge.setTextColor(Color.parseColor("#38BDF8"));
+            modeBadge.setTextSize(10f);
+            modeBadge.setTypeface(null, Typeface.BOLD);
+            modeBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
+            modeBadge.setBackground(roundBg("#0F172A", "#1E293B", 99));
 
-        // --- WebView ---
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#090D16"));
-        WebSettings ws = webView.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setDomStorageEnabled(true);
-        ws.setUseWideViewPort(true);
-        ws.setLoadWithOverviewMode(true);
-        ws.setBuiltInZoomControls(true);
-        ws.setDisplayZoomControls(false);
+            topBar.addView(brand);
+            topBar.addView(modeBadge);
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                if (url != null && !url.startsWith(PROXY_BASE) && !url.startsWith("data:")) {
-                    lastRealUrl = url;
-                    urlInput.setText(url);
+            webView = new WebView(this);
+            webView.setBackgroundColor(Color.parseColor("#090D16"));
+            WebSettings ws = webView.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setUseWideViewPort(true);
+            ws.setLoadWithOverviewMode(true);
+            ws.setBuiltInZoomControls(true);
+            ws.setDisplayZoomControls(false);
+
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    if (url != null && !url.startsWith(PROXY_BASE) && !url.startsWith("data:")) {
+                        lastRealUrl = url;
+                        urlInput.setText(url);
+                    }
                 }
-            }
-        });
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                if (newProgress < 100) {
-                    progressBar.setVisibility(View.VISIBLE);
-                    progressBar.setProgress(newProgress);
-                } else {
-                    progressBar.setVisibility(View.INVISIBLE);
+            });
+            webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onProgressChanged(WebView view, int newProgress) {
+                    if (progressBar == null) return;
+                    if (newProgress < 100) {
+                        progressBar.setVisibility(View.VISIBLE);
+                        progressBar.setProgress(newProgress);
+                    } else {
+                        progressBar.setVisibility(View.INVISIBLE);
+                    }
                 }
-            }
-        });
-        loadHome();
+            });
 
-        // --- Progress Bar ---
-        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setMax(100);
-        progressBar.setVisibility(View.INVISIBLE);
-        progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8")));
+            progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            progressBar.setMax(100);
+            progressBar.setVisibility(View.INVISIBLE);
 
-        // --- Bottom Control Dock ---
-        LinearLayout dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.VERTICAL);
-        dock.setBackgroundColor(Color.parseColor("#0B1120"));
-        dock.setPadding(dp(10), dp(8), dp(10), dp(10));
+            LinearLayout dock = new LinearLayout(this);
+            dock.setOrientation(LinearLayout.VERTICAL);
+            dock.setBackgroundColor(Color.parseColor("#0B1120"));
+            dock.setPadding(dp(10), dp(8), dp(10), dp(10));
 
-        // Row 1: Mode Chips
-        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
-        chipScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout chipRow = new LinearLayout(this);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipRow.setPadding(0, 0, 0, dp(8));
+            HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+            chipScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout chipRow = new LinearLayout(this);
+            chipRow.setOrientation(LinearLayout.HORIZONTAL);
+            chipRow.setPadding(0, 0, 0, dp(8));
 
-        chipRow.addView(makeChip("HOME", "#1E293B", "#E2E8F0", v -> loadHome()));
-        chipRow.addView(makeChip("←", "#1E293B", "#E2E8F0", v -> { if (webView.canGoBack()) webView.goBack(); }));
-        chipRow.addView(makeChip("→", "#1E293B", "#E2E8F0", v -> { if (webView.canGoForward()) webView.goForward(); }));
-        chipRow.addView(makeChip("⟳", "#1E293B", "#E2E8F0", v -> webView.reload()));
-        chipRow.addView(makeChip("MD READER", "#0284C7", "#FFFFFF", v -> loadUrl("md")));
-        chipRow.addView(makeChip("JSON", "#4F46E5", "#FFFFFF", v -> loadUrl("json")));
-        chipRow.addView(makeChip("LINKS", "#0F766E", "#FFFFFF", v -> loadUrl("links")));
-        chipScroll.addView(chipRow);
+            chipRow.addView(makeChip("HOME", "#1E293B", "#E2E8F0", v -> loadHome()));
+            chipRow.addView(makeChip("<-", "#1E293B", "#E2E8F0", v -> { if (webView.canGoBack()) webView.goBack(); }));
+            chipRow.addView(makeChip("->", "#1E293B", "#E2E8F0", v -> { if (webView.canGoForward()) webView.goForward(); }));
+            chipRow.addView(makeChip("RELOAD", "#1E293B", "#E2E8F0", v -> webView.reload()));
+            chipRow.addView(makeChip("MD", "#0284C7", "#FFFFFF", v -> loadUrl("md")));
+            chipRow.addView(makeChip("JSON", "#4F46E5", "#FFFFFF", v -> loadUrl("json")));
+            chipRow.addView(makeChip("LINKS", "#0F766E", "#FFFFFF", v -> loadUrl("links")));
+            chipScroll.addView(chipRow);
 
-        // Row 2: Omnibox + GO
-        LinearLayout omnibox = new LinearLayout(this);
-        omnibox.setOrientation(LinearLayout.HORIZONTAL);
-        omnibox.setGravity(Gravity.CENTER_VERTICAL);
-        omnibox.setBackground(roundBg("#111827", "#1F2937", 14));
-        omnibox.setPadding(dp(12), dp(4), dp(6), dp(4));
+            LinearLayout omnibox = new LinearLayout(this);
+            omnibox.setOrientation(LinearLayout.HORIZONTAL);
+            omnibox.setGravity(Gravity.CENTER_VERTICAL);
+            omnibox.setBackground(roundBg("#111827", "#1F2937", 14));
+            omnibox.setPadding(dp(12), dp(4), dp(6), dp(4));
 
-        urlInput = new EditText(this);
-        urlInput.setHint("URL atau kata kunci...");
-        urlInput.setHintTextColor(Color.parseColor("#64748B"));
-        urlInput.setTextColor(Color.parseColor("#F8FAFC"));
-        urlInput.setTextSize(13f);
-        urlInput.setSingleLine(true);
-        urlInput.setBackgroundColor(Color.TRANSPARENT);
-        urlInput.setImeOptions(EditorInfo.IME_ACTION_GO);
-        urlInput.setLayoutParams(new LinearLayout.LayoutParams(0, dp(38), 1f));
-        urlInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_GO ||
-                (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
-                loadUrl("web");
-                return true;
-            }
-            return false;
-        });
+            urlInput = new EditText(this);
+            urlInput.setHint("URL atau kata kunci...");
+            urlInput.setHintTextColor(Color.parseColor("#64748B"));
+            urlInput.setTextColor(Color.parseColor("#F8FAFC"));
+            urlInput.setTextSize(13f);
+            urlInput.setSingleLine(true);
+            urlInput.setBackgroundColor(Color.TRANSPARENT);
+            urlInput.setImeOptions(EditorInfo.IME_ACTION_GO);
+            urlInput.setLayoutParams(new LinearLayout.LayoutParams(0, dp(38), 1f));
+            urlInput.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_GO ||
+                    (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                    loadUrl("web");
+                    return true;
+                }
+                return false;
+            });
 
-        Button btnGo = new Button(this);
-        btnGo.setText("GO");
-        btnGo.setAllCaps(false);
-        btnGo.setTextColor(Color.parseColor("#090D16"));
-        btnGo.setTextSize(12f);
-        btnGo.setTypeface(null, Typeface.BOLD);
-        btnGo.setBackground(roundBg("#38BDF8", "#38BDF8", 10));
-        btnGo.setPadding(dp(12), 0, dp(12), 0);
-        btnGo.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));
-        btnGo.setOnClickListener(v -> loadUrl("web"));
+            Button btnGo = new Button(this);
+            btnGo.setText("GO");
+            btnGo.setAllCaps(false);
+            btnGo.setTextColor(Color.parseColor("#090D16"));
+            btnGo.setTextSize(12f);
+            btnGo.setTypeface(null, Typeface.BOLD);
+            btnGo.setBackground(roundBg("#38BDF8", "#38BDF8", 10));
+            btnGo.setPadding(dp(12), 0, dp(12), 0);
+            btnGo.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));
+            btnGo.setOnClickListener(v -> loadUrl("web"));
 
-        omnibox.addView(urlInput);
-        omnibox.addView(btnGo);
+            omnibox.addView(urlInput);
+            omnibox.addView(btnGo);
 
-        dock.addView(chipScroll);
-        dock.addView(omnibox);
+            dock.addView(chipScroll);
+            dock.addView(omnibox);
 
-        root.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
-        root.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
+            root.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        setContentView(root);
+            setContentView(root);
+            loadHome();
+        } catch (Throwable t) {
+            ScrollView sv = new ScrollView(this);
+            TextView tv = new TextView(this);
+            tv.setTextColor(Color.parseColor("#FCA5A5"));
+            tv.setBackgroundColor(Color.parseColor("#090D16"));
+            tv.setPadding(24, 24, 24, 24);
+            tv.setTextIsSelectable(true);
+            tv.setText("INIT ERROR:\n" + Log.getStackTraceString(t));
+            sv.addView(tv);
+            setContentView(sv);
+        }
     }
 
     private void loadHome() {
-        currentMode = "WEB";
         modeBadge.setText("HOME");
         urlInput.setText("");
         webView.loadDataWithBaseURL("https://cydhs.local/", HOME_HTML, "text/html", "UTF-8", null);
@@ -243,12 +246,10 @@ public class MainActivity extends Activity {
         urlInput.setText(raw);
 
         if ("web".equals(mode)) {
-            currentMode = "WEB";
             modeBadge.setText("WEB");
             webView.loadUrl(raw);
         } else {
-            currentMode = mode.toUpperCase();
-            modeBadge.setText("ASM:" + currentMode);
+            modeBadge.setText("ASM:" + mode.toUpperCase());
             try {
                 String enc = URLEncoder.encode(raw, "UTF-8");
                 webView.loadUrl(PROXY_BASE + "?mode=" + mode + "&url=" + enc);
@@ -295,7 +296,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack();
+        if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 }
