@@ -71,7 +71,8 @@ jobs:
           fi
 
           chmod +x ./gradlew
-          # CYDHS_SPLIT_PATCHED
+          # CYDHS_SPLIT_PATCHED_V2
+          set -e
           TASK="assembleDebug"
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cydhs-release.jks"
@@ -81,20 +82,24 @@ jobs:
             export CYDHS_KEY_PASS="${KEY_PASSWORD:-}"
             TASK="assembleRelease"
           fi
+          echo "Running Gradle task: $TASK"
           ./gradlew "$TASK" --no-daemon --stacktrace
-          find app/build/outputs/apk -name "*.apk" -type f -exec ls -lh {} +
           FOUND=0
-          for f in $(find app/build/outputs/apk -name "*.apk" -type f); do
-            test "$(stat -c%s "$f")" -gt 102400
+          for f in $(find app/build/outputs/apk -name "*.apk" -type f | sort); do
+            ls -lh "$f"
+            SZ=$(stat -c%s "$f")
+            echo "Verify APK: $f ($SZ bytes)"
+            if [ "$SZ" -lt 102400 ]; then
+              echo "ERROR: APK terlalu kecil ($SZ bytes): $f"
+              exit 1
+            fi
             FOUND=$((FOUND+1))
           done
-          test "$FOUND" -ge 1
-
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK"
-          ls -lh "$APK"
-          unzip -l "$APK" | grep -E "AndroidManifest\.xml|classes\.dex|resources\.arsc" || true
-          test "$(stat -c%s "$APK")" -gt 102400
+          if [ "$FOUND" -lt 1 ]; then
+            echo "ERROR: Tidak ada APK ditemukan di app/build/outputs/apk"
+            exit 1
+          fi
+          echo "Total APK terverifikasi: $FOUND"
 
       - name: Upload CYdhSBrowser APK
         uses: actions/upload-artifact@v4
