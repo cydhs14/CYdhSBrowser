@@ -47,8 +47,8 @@ android {
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 10
-        versionName "6.0-ultimate"
+        versionCode 11
+        versionName "6.0.1-gsearch"
     }
 
     buildTypes {

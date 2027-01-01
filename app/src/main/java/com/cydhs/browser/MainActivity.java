@@ -133,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
         "<div class='grid'>" +
         "<a class='tile' href='https://react.dev'><div class='dot'>R</div><div class='lbl'>React</div></a>" +
         "<a class='tile' href='https://github.com/cydhs14/CYdhSBrowser'><div class='dot'>GH</div><div class='lbl'>Repo</div></a>" +
-        "<a class='tile' href='https://www.google.com/'><div class='dot'>DDG</div><div class='lbl'>Search</div></a>" +
+        "<a class='tile' href='https://www.google.com/'><div class='dot'>G</div><div class='lbl'>Search</div></a>" +
         "<a class='tile' href='https://app.uniswap.org'><div class='dot'>UNI</div><div class='lbl'>Web3 DEX</div></a>" +
         "<a class='tile' href='https://developer.mozilla.org'><div class='dot'>MDN</div><div class='lbl'>MDN</div></a>" +
         "<a class='tile' href='https://example.com'><div class='dot'>EX</div><div class='lbl'>Example</div></a>" +
@@ -848,7 +848,7 @@ public class MainActivity extends AppCompatActivity {
         if ("about:home".equals(raw)) raw = "https://react.dev";
         if (!raw.startsWith("http://") && !raw.startsWith("https://") && !raw.startsWith("file://")) {
             if (raw.contains(" ") || !raw.contains(".")) {
-                try { raw = "https://duckduckgo.com/?q=" + URLEncoder.encode(raw, "UTF-8"); }
+                try { raw = "https://www.google.com/search?q=" + URLEncoder.encode(raw, "UTF-8"); }
                 catch (Exception e) { raw = "https://example.com"; }
             } else raw = "https://" + raw;
         }
