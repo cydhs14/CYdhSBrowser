@@ -26,7 +26,7 @@ import android.widget.Toast;
 public class DailyFeaturesPack {
 
     private static final String FIND_TAG = "__cydhs_find_bar";
-    private static final String AUG_TAG = "__cydhs_aug_done";
+    private static final String AUG_TAG = "__cydhs_aug_v5";
 
     private static int dp(Context ctx, int v) {
         return Math.round(v * ctx.getResources().getDisplayMetrics().density);
@@ -229,9 +229,16 @@ public class DailyFeaturesPack {
             }
         }
 
+        addChip(activity, row, "VID", "#059669", v -> MediaOverlayManager.showAllDetectedSheet(activity, webView, null));
+        addChip(activity, row, "EXT", "#EA580C", v -> ExtensionManager.showManagerDialog(activity, webView));
         addChip(activity, row, "QUEUE", "#0284C7", v -> { if (openQueue != null) openQueue.run(); });
+        addChip(activity, row, "TR", "#0891B2", v -> BrowserProPackV5.showTranslateDialog(activity, webView));
         addChip(activity, row, "FIND", "#0F766E", v -> showFindInPage(activity, null, webView));
         addChip(activity, row, "PiP", "#7C3AED", v -> enterPip(activity, webView));
+        addChip(activity, row, "DEV", "#475569", v -> BrowserProPackV5.showDevTools(activity, webView));
+        addChip(activity, row, "VAULT", "#9333EA", v -> BrowserProPackV5.showVaultDialog(activity, webView));
+        addChip(activity, row, "SITE", "#1D4ED8", v -> BrowserProPackV5.showSiteSettings(activity, webView));
+        addChip(activity, row, "PDF", "#BE123C", v -> BrowserProPackV5.exportPdf(activity, webView));
         addChip(activity, row, "INC", "#312E81", v -> openIncognito(activity, webView != null ? webView.getUrl() : "https://duckduckgo.com"));
         addChip(activity, row, "PWR", "#334155", v -> { if (openPower != null) openPower.run(); });
     }

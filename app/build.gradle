@@ -47,8 +47,8 @@ android {
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName "4.5-pro-max"
+        versionCode 9
+        versionName "5.1-media-btn"
     }
 
     buildTypes {

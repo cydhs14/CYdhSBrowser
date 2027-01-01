@@ -52,6 +52,8 @@ public class BrowserPowerPack {
         whitelist = new HashSet<>(sp.getStringSet(KEY_WHITELIST, new HashSet<>()));
         AdFilterManager.init(ctx);
         DownloadQueueManager.init(ctx);
+        MediaOverlayManager.init(ctx);
+        ExtensionManager.init(ctx);
     }
 
     public static boolean isBackgroundPlayEnabled() { return bgPlayEnabled; }
@@ -100,6 +102,8 @@ public class BrowserPowerPack {
         boolean adHide = adBlockEnabled && !isWhitelisted(hostOf(pageUrl));
         StringBuilder js = new StringBuilder();
         js.append("(function(){try{");
+        js.append(BrowserProPackV5.buildConsoleHookJs());
+        js.append(MediaOverlayManager.buildInjectJs());
         js.append("if(!window.__cydhs_spa){window.__cydhs_spa=1;window.__cydhs_last_href=location.href;");
         js.append("var _upd=function(){window.__cydhs_last_href=location.href;};");
         js.append("['pushState','replaceState'].forEach(function(k){var o=history[k];if(o){history[k]=function(){var r=o.apply(this,arguments);_upd();return r;};}});");
@@ -180,8 +184,14 @@ public class BrowserPowerPack {
         boolean wl = isWhitelisted(host);
 
         String[] items = new String[]{
+                "🧩 Ekstensi & Userscript (.crx/.xpi/.zip/.user.js) [" + ExtensionManager.getActiveCount() + " ON]",
                 "⬇ Download Pro (yt-dlp + FFmpeg di APK)",
                 "📥 Antrean Download & Folder CYdhSBrowser",
+                "🌐 Terjemahkan Halaman (ID/EN/JA/dll)",
+                "🛠 Mini DevTools (Console / JS REPL / Storage / DOM)",
+                "🔐 Vault Autofill (AES-256-GCM)",
+                "⚙ Pengaturan & Hapus Data Situs Ini",
+                "📄 Export / Print ke PDF",
                 "🕵 Mode Incognito (Profil Terpisah)",
                 "📺 Picture-in-Picture (PiP Video)",
                 "🔎 Cari di Halaman (Find in Page)",
@@ -195,31 +205,39 @@ public class BrowserPowerPack {
                 "⏬ Auto-Scroll: " + (autoScrollOn ? "STOP" : "MULAI"),
                 "🧹 Salin URL Bersih (tanpa utm/si/fbclid)",
                 "🔄 Update Engine yt-dlp (Nightly)",
-                "🗑 Bersihkan Cache Temp yt-dlp"
+                "🗑 Bersihkan Cache Temp yt-dlp",
+                "🎯 Tombol Download per Video: " + (MediaOverlayManager.isEnabled() ? "ON" : "OFF"),
+                "🎞 Lihat Media Terkelompok (Anti Bingung)"
         };
 
         new AlertDialog.Builder(activity)
-                .setTitle("⚡ CYdhS Power Pack v4.5 Pro")
+                .setTitle("⚡ CYdhS Power Pack v5.0 Ext-Pro")
                 .setItems(items, (d, i) -> {
                     SharedPreferences sp = activity.getSharedPreferences(PREF, Context.MODE_PRIVATE);
                     switch (i) {
-                        case 0: if (openDownloader != null) openDownloader.run(); break;
-                        case 1: DownloadQueueManager.showQueueDialog(activity); break;
-                        case 2: DailyFeaturesPack.openIncognito(activity, curUrl); break;
-                        case 3: DailyFeaturesPack.enterPip(activity, webView); break;
-                        case 4: DailyFeaturesPack.showFindInPage(activity, null, webView); break;
-                        case 5:
+                        case 0: ExtensionManager.showManagerDialog(activity, webView); break;
+                        case 1: if (openDownloader != null) openDownloader.run(); break;
+                        case 2: DownloadQueueManager.showQueueDialog(activity); break;
+                        case 3: BrowserProPackV5.showTranslateDialog(activity, webView); break;
+                        case 4: BrowserProPackV5.showDevTools(activity, webView); break;
+                        case 5: BrowserProPackV5.showVaultDialog(activity, webView); break;
+                        case 6: BrowserProPackV5.showSiteSettings(activity, webView); break;
+                        case 7: BrowserProPackV5.exportPdf(activity, webView); break;
+                        case 8: DailyFeaturesPack.openIncognito(activity, curUrl); break;
+                        case 9: DailyFeaturesPack.enterPip(activity, webView); break;
+                        case 10: DailyFeaturesPack.showFindInPage(activity, null, webView); break;
+                        case 11:
                             adBlockEnabled = !adBlockEnabled;
                             sp.edit().putBoolean(KEY_ADBLOCK, adBlockEnabled).apply();
                             Toast.makeText(activity, "AdBlock: " + (adBlockEnabled ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
                             if (webView != null) webView.reload();
                             break;
-                        case 6:
+                        case 12:
                             AdFilterManager.updateFiltersAsync(activity, (ok, msg) -> {
                                 if (ok && webView != null) webView.reload();
                             });
                             break;
-                        case 7:
+                        case 13:
                             if (!TextUtils.isEmpty(host)) {
                                 if (wl) whitelist.remove(host); else whitelist.add(host);
                                 sp.edit().putStringSet(KEY_WHITELIST, new HashSet<>(whitelist)).apply();
@@ -227,20 +245,20 @@ public class BrowserPowerPack {
                                 if (webView != null) webView.reload();
                             }
                             break;
-                        case 8:
+                        case 14:
                             bgPlayEnabled = !bgPlayEnabled;
                             sp.edit().putBoolean(KEY_BGPLAY, bgPlayEnabled).apply();
                             if (!bgPlayEnabled) MediaBgService.stop(activity);
                             Toast.makeText(activity, "Background Play: " + (bgPlayEnabled ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
                             break;
-                        case 9:
+                        case 15:
                             desktopEnabled = !desktopEnabled;
                             sp.edit().putBoolean(KEY_DESKTOP, desktopEnabled).apply();
                             applyDesktopMode(webView);
                             if (webView != null) webView.reload();
                             break;
-                        case 10: openReaderMode(webView); break;
-                        case 11:
+                        case 16: openReaderMode(webView); break;
+                        case 17:
                             smartDarkOn = !smartDarkOn;
                             if (webView != null) {
                                 String cssJs = smartDarkOn
@@ -249,7 +267,7 @@ public class BrowserPowerPack {
                                 webView.evaluateJavascript(cssJs, null);
                             }
                             break;
-                        case 12:
+                        case 18:
                             autoScrollOn = !autoScrollOn;
                             if (webView != null) {
                                 webView.evaluateJavascript(autoScrollOn
@@ -257,7 +275,7 @@ public class BrowserPowerPack {
                                         : "if(window.__cydhs_scr)clearInterval(window.__cydhs_scr);", null);
                             }
                             break;
-                        case 13:
+                        case 19:
                             String clean = cleanTrackingUrl(curUrl);
                             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null && !TextUtils.isEmpty(clean)) {
@@ -265,8 +283,10 @@ public class BrowserPowerPack {
                                 Toast.makeText(activity, "URL bersih disalin!", Toast.LENGTH_SHORT).show();
                             }
                             break;
-                        case 14: EmbeddedMediaEngine.updateEngineAsync(activity, true, logCb); break;
-                        case 15:
+                        case 20: EmbeddedMediaEngine.updateEngineAsync(activity, true, logCb); break;
+                        case 22: MediaOverlayManager.toggleEnabled(activity, webView); break;
+                        case 23: MediaOverlayManager.showAllDetectedSheet(activity, webView, null); break;
+                        case 21:
                             try {
                                 File c = activity.getExternalCacheDir();
                                 int del = 0;

@@ -434,15 +434,16 @@ public class EmbeddedMediaEngine {
 
             if (sniffedLinks != null && !sniffedLinks.isEmpty()) {
                 int count = 0;
-                for (String s : sniffedLinks) {
+                for (String s : MediaOverlayManager.filterAndSortSniffed(sniffedLinks)) {
                     if (TextUtils.isEmpty(s) || count >= 12) continue;
-                    String shortS = s.length() > 54 ? (s.substring(0, 51) + "...") : s;
-                    labels.add("⚡ Direct: " + shortS);
+                    labels.add(MediaOverlayManager.describeMediaUrl(s));
                     actions.add("dir:" + s);
                     count++;
                 }
             }
 
+            labels.add("🎞 Media Terkelompok per Video (Anti Bingung)");
+            actions.add("cmd:grouped");
             labels.add("📋 Antrean Download & Folder CYdhSBrowser");
             actions.add("cmd:queue");
             labels.add("🔄 Update Engine yt-dlp (Nightly - Anti Error YT)");
@@ -477,6 +478,8 @@ public class EmbeddedMediaEngine {
                             updateEngineAsync(activity, true, cb);
                         } else if ("cmd:update_stable".equals(act)) {
                             updateEngineAsync(activity, false, cb);
+                        } else if ("cmd:grouped".equals(act)) {
+                            MediaOverlayManager.showAllDetectedSheet(activity, webView, sniffedLinks);
                         } else if ("cmd:queue".equals(act)) {
                             DownloadQueueManager.showQueueDialog(activity);
                         } else if ("cmd:cancel".equals(act)) {

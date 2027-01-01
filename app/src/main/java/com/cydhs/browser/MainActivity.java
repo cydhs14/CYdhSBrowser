@@ -419,6 +419,7 @@ public class MainActivity extends AppCompatActivity {
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             webView.addJavascriptInterface(new Web3Bridge(), "CYdhSBridge");
+        MediaOverlayManager.attachBridge(MainActivity.this, webView);
             applyWebSettings();
 
             webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
@@ -477,6 +478,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+                MediaOverlayManager.injectOverlay(MainActivity.this, view, url);
             try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
             if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
                     isLoading = false;
