@@ -71,7 +71,24 @@ jobs:
           fi
 
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          # CYDHS_SPLIT_PATCHED
+          TASK="assembleDebug"
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/cydhs-release.jks"
+            export CYDHS_KEYSTORE_PATH="$RUNNER_TEMP/cydhs-release.jks"
+            export CYDHS_KEYSTORE_PASS="${KEYSTORE_PASSWORD:-}"
+            export CYDHS_KEY_ALIAS="${KEY_ALIAS:-}"
+            export CYDHS_KEY_PASS="${KEY_PASSWORD:-}"
+            TASK="assembleRelease"
+          fi
+          ./gradlew "$TASK" --no-daemon --stacktrace
+          find app/build/outputs/apk -name "*.apk" -type f -exec ls -lh {} +
+          FOUND=0
+          for f in $(find app/build/outputs/apk -name "*.apk" -type f); do
+            test "$(stat -c%s "$f")" -gt 102400
+            FOUND=$((FOUND+1))
+          done
+          test "$FOUND" -ge 1
 
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK"
@@ -83,5 +100,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CYdhSBrowser-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error

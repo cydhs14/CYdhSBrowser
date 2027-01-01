@@ -443,6 +443,8 @@ public class EmbeddedMediaEngine {
                 }
             }
 
+            labels.add("📋 Antrean Download & Folder CYdhSBrowser");
+            actions.add("cmd:queue");
             labels.add("🔄 Update Engine yt-dlp (Nightly - Anti Error YT)");
             actions.add("cmd:update_nightly");
             labels.add("🛡 Update Engine yt-dlp (Stable)");
@@ -475,6 +477,8 @@ public class EmbeddedMediaEngine {
                             updateEngineAsync(activity, true, cb);
                         } else if ("cmd:update_stable".equals(act)) {
                             updateEngineAsync(activity, false, cb);
+                        } else if ("cmd:queue".equals(act)) {
+                            DownloadQueueManager.showQueueDialog(activity);
                         } else if ("cmd:cancel".equals(act)) {
                             cancelActive(activity);
                         }
@@ -547,6 +551,7 @@ public class EmbeddedMediaEngine {
         final int notifId = NOTIF_SEQ.incrementAndGet();
         final NotificationManager nm = ensureChannel(appCtx);
         activeProcessId = pid;
+        final String queueId = DownloadQueueManager.registerExternalTask(appCtx, targetUrl, targetUrl, "ytdlp:" + cleanMode, userAgent);
 
         updateNotif(appCtx, nm, notifId, "Menyiapkan yt-dlp...", targetUrl, -1, true, false);
         toast(appCtx, "Mulai download (" + cleanMode + ")...");
@@ -577,6 +582,7 @@ public class EmbeddedMediaEngine {
                     String sub = eta > 0 ? ("ETA " + eta + "s") : (line != null ? line.trim() : "");
                     if (sub.length() > 70) sub = sub.substring(0, 67) + "...";
                     updateNotif(appCtx, nm, notifId, title, sub, progressInt, true, false);
+                    DownloadQueueManager.updateProgress(appCtx, queueId, progressInt, -1, -1);
                 };
 
                 List<String> savedNames;
@@ -615,12 +621,14 @@ public class EmbeddedMediaEngine {
                 String summary = TextUtils.join(", ", savedNames);
                 updateNotif(appCtx, nm, notifId, "Selesai: " + savedNames.size() + " file", "Download/CYdhSBrowser/" + summary, 100, false, false);
                 toast(appCtx, "Tersimpan di Download/CYdhSBrowser: " + savedNames.get(0));
+                DownloadQueueManager.markDone(appCtx, queueId, savedNames.get(0), LAST_EXPORT_URI.get(), mimeFromName(savedNames.get(0)));
                 logCb(cb, true, "YTDLP[" + cleanMode + "]: " + summary);
             } catch (Throwable e) {
                 String fullMsg = safeMsg(unwrap(e));
                 String shortMsg = extractErrorLine(fullMsg);
                 updateNotif(appCtx, nm, notifId, "Download yt-dlp gagal", shortMsg, 0, false, true);
                 toast(appCtx, "yt-dlp gagal: " + shortMsg);
+                DownloadQueueManager.markFailed(appCtx, queueId, shortMsg);
                 logCb(cb, false, "YTDLP FAIL: " + shortMsg);
                 showErrorDialog(actRef, appCtx, "Detail Error yt-dlp", fullMsg, cb, true);
             } finally {
@@ -771,6 +779,7 @@ public class EmbeddedMediaEngine {
         }
     }
 
+    private static final java.util.concurrent.atomic.AtomicReference<String> LAST_EXPORT_URI = new java.util.concurrent.atomic.AtomicReference<>("");
     private static List<String> exportStageFiles(Context ctx, File stageDir) throws Exception {
         List<String> outNames = new ArrayList<>();
         File[] files = stageDir.listFiles();
@@ -815,6 +824,7 @@ public class EmbeddedMediaEngine {
                     done.put(MediaStore.Downloads.IS_PENDING, 0);
                     ctx.getContentResolver().update(uri, done, null, null);
                 }
+                LAST_EXPORT_URI.set(uri != null ? uri.toString() : "");
                 outNames.add(name);
             } finally {
                 if (os != null) { try { os.close(); } catch (Exception ignored) {} }

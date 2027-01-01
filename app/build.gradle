@@ -3,6 +3,38 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("CYDHS_KEYSTORE_PATH")
+            if (ksPath != null && new File(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv("CYDHS_KEYSTORE_PASS")
+                keyAlias System.getenv("CYDHS_KEY_ALIAS")
+                keyPassword System.getenv("CYDHS_KEY_PASS")
+            }
+        }
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk false
+        }
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.each { output ->
+            def abi = output.getFilter("ABI")
+            if (abi == "arm64-v8a") {
+                output.versionCodeOverride = variant.versionCode * 10 + 2
+            } else if (abi == "armeabi-v7a") {
+                output.versionCodeOverride = variant.versionCode * 10 + 1
+            }
+        }
+    }
+
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
@@ -12,19 +44,18 @@ android {
     compileSdk 34
 
     defaultConfig {
-        ndk {
-            abiFilters "arm64-v8a"
-        }
         applicationId "com.cydhs.browser"
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName "4.0-pro-standalone"
+        versionCode 8
+        versionName "4.5-pro-max"
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig ((System.getenv("CYDHS_KEYSTORE_PATH") != null && new File(System.getenv("CYDHS_KEYSTORE_PATH")).exists()) ? signingConfigs.release : signingConfigs.debug)
         }
     }
 

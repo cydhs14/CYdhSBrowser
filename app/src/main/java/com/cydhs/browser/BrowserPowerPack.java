@@ -14,6 +14,7 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -38,18 +39,6 @@ public class BrowserPowerPack {
     private static volatile String mobileUa = null;
     private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-    private static final String[] AD_DOMAINS = new String[]{
-            "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-            "adservice.google.com", "pagead2.googlesyndication.com",
-            "taboola.com", "outbrain.com", "popads.net", "popcash.net",
-            "propellerads.com", "adsterra.com", "mgid.com", "exoclick.com",
-            "adsrvr.org", "criteo.com", "criteo.net", "pubmatic.com",
-            "rubiconproject.com", "openx.net", "scorecardresearch.com",
-            "quantserve.com", "zedo.com", "onclickads.net", "syndication.realsrv.com",
-            "adnxs.com", "media.net", "revcontent.com", "juicyads.com",
-            "trafficjunky.net", "ad-delivery.net", "moatads.com"
-    };
-
     private static final Set<String> TRACKING_PARAMS = new HashSet<>(Arrays.asList(
             "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
             "fbclid", "gclid", "dclid", "si", "igshid", "igsh", "ref", "feature", "spm"
@@ -61,24 +50,18 @@ public class BrowserPowerPack {
         bgPlayEnabled = sp.getBoolean(KEY_BGPLAY, true);
         desktopEnabled = sp.getBoolean(KEY_DESKTOP, false);
         whitelist = new HashSet<>(sp.getStringSet(KEY_WHITELIST, new HashSet<>()));
+        AdFilterManager.init(ctx);
+        DownloadQueueManager.init(ctx);
     }
 
-    public static boolean isBackgroundPlayEnabled() {
-        return bgPlayEnabled;
-    }
-
-    public static boolean isAdBlockEnabled() {
-        return adBlockEnabled;
-    }
-
-    public static int getBlockedCount() {
-        return BLOCKED_COUNT.get();
-    }
+    public static boolean isBackgroundPlayEnabled() { return bgPlayEnabled; }
+    public static boolean isAdBlockEnabled() { return adBlockEnabled; }
+    public static int getBlockedCount() { return BLOCKED_COUNT.get(); }
 
     private static String hostOf(String url) {
         if (TextUtils.isEmpty(url)) return "";
         try {
-            String h = Uri.parse(url).getHost();
+            String h = url.contains("://") ? Uri.parse(url).getHost() : url;
             return h == null ? "" : h.toLowerCase(Locale.ROOT);
         } catch (Exception e) {
             return "";
@@ -95,15 +78,12 @@ public class BrowserPowerPack {
 
     public static WebResourceResponse blockIfAd(String reqUrl, String pageHost) {
         if (!adBlockEnabled || TextUtils.isEmpty(reqUrl)) return null;
-        if (isWhitelisted(pageHost)) return null;
+        if (isWhitelisted(hostOf(pageHost))) return null;
         String host = hostOf(reqUrl);
         if (TextUtils.isEmpty(host)) return null;
-        if (host.contains("googlevideo.com") || host.contains("ytimg.com")) return null;
-        for (String rule : AD_DOMAINS) {
-            if (host.equals(rule) || host.endsWith("." + rule)) {
-                BLOCKED_COUNT.incrementAndGet();
-                return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
-            }
+        if (AdFilterManager.isBlockedHost(host)) {
+            BLOCKED_COUNT.incrementAndGet();
+            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
         return null;
     }
@@ -111,9 +91,7 @@ public class BrowserPowerPack {
     public static boolean isSniffableMediaUrl(String url) {
         if (TextUtils.isEmpty(url)) return false;
         String l = url.toLowerCase(Locale.ROOT);
-        if (l.startsWith("data:") || l.endsWith(".jpg") || l.endsWith(".png") || l.endsWith(".webp") || l.endsWith(".css") || l.endsWith(".js")) {
-            return false;
-        }
+        if (l.startsWith("data:") || l.endsWith(".jpg") || l.endsWith(".png") || l.endsWith(".webp") || l.endsWith(".css") || l.endsWith(".js")) return false;
         return l.contains(".m3u8") || l.contains(".mpd") || l.contains(".mp4")
                 || l.contains(".webm") || l.contains(".m4a") || l.contains(".mp3");
     }
@@ -122,30 +100,22 @@ public class BrowserPowerPack {
         boolean adHide = adBlockEnabled && !isWhitelisted(hostOf(pageUrl));
         StringBuilder js = new StringBuilder();
         js.append("(function(){try{");
-        // 1. Tracker SPA URL (fix #searching YT/TikTok)
-        js.append("if(!window.__cydhs_spa){window.__cydhs_spa=1;");
-        js.append("window.__cydhs_last_href=location.href;");
+        js.append("if(!window.__cydhs_spa){window.__cydhs_spa=1;window.__cydhs_last_href=location.href;");
         js.append("var _upd=function(){window.__cydhs_last_href=location.href;};");
         js.append("['pushState','replaceState'].forEach(function(k){var o=history[k];if(o){history[k]=function(){var r=o.apply(this,arguments);_upd();return r;};}});");
         js.append("window.addEventListener('popstate',_upd);setInterval(_upd,1200);}");
-
-        // 2. Background Play (cegah pause saat minimize)
         if (bgPlayEnabled) {
             js.append("if(!window.__cydhs_bg){window.__cydhs_bg=1;");
             js.append("try{Object.defineProperty(document,'hidden',{get:function(){return false;},configurable:true});");
             js.append("Object.defineProperty(document,'visibilityState',{get:function(){return 'visible';},configurable:true});}catch(e){}");
             js.append("document.addEventListener('visibilitychange',function(e){e.stopImmediatePropagation();},true);}");
         }
-
-        // 3. Stream sniffer (fetch + XHR + DOM video/audio)
         js.append("if(!window.__cydhs_sn){window.__cydhs_sn=1;");
         js.append("var _rep=function(u){try{if(!u||typeof u!=='string')return;if(u.indexOf('googlevideo.com')>=0)return;");
         js.append("var l=u.toLowerCase();if(/\\.(m3u8|mpd|mp4|webm|m4a|mp3)(\\?|#|$)/.test(l)){if(window.CYdhSBridge&&CYdhSBridge.captureMedia)CYdhSBridge.captureMedia(u);}}catch(e){}};");
         js.append("var _of=window.fetch;if(_of){window.fetch=function(i){try{_rep(typeof i==='string'?i:(i&&i.url));}catch(e){}return _of.apply(this,arguments);};}");
         js.append("var _ox=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{_rep(u);}catch(e){}return _ox.apply(this,arguments);};");
         js.append("setInterval(function(){try{document.querySelectorAll('video,audio,source').forEach(function(el){_rep(el.currentSrc||el.src);});}catch(e){}},2500);}");
-
-        // 4. Cosmetic Ad Hide
         if (adHide) {
             js.append("if(!document.getElementById('__cydhs_adcss')){var st=document.createElement('style');st.id='__cydhs_adcss';");
             js.append("st.textContent='ins.adsbygoogle,[id^=\"google_ads_\"],iframe[src*=\"doubleclick\"],iframe[src*=\"googlesyndication\"],.ad-banner,.ads-container,.taboola-widget{display:none!important;height:0!important;}';");
@@ -184,8 +154,7 @@ public class BrowserPowerPack {
                 + "<button onclick=\"var r=document.getElementById(\\'__cydhs_reader\\');r.style.fontSize=Math.max(12,parseInt(r.style.fontSize||17)-2)+\\'px\\'\">A-</button>"
                 + "<button style=\"margin-left:auto\" onclick=\"document.getElementById(\\'__cydhs_reader\\').remove()\">Tutup</button></div>';"
                 + "box.innerHTML=bar+'<h1 style=\"font-size:22px;line-height:1.3\">'+t+'</h1>'+(paras.length?paras.join(''):'<p>Konten tidak terdeteksi otomatis.</p>');"
-                + "document.body.appendChild(box);"
-                + "}catch(e){}})();";
+                + "document.body.appendChild(box);}catch(e){}})();";
         webView.evaluateJavascript(js, null);
     }
 
@@ -197,9 +166,7 @@ public class BrowserPowerPack {
             Uri.Builder b = u.buildUpon().clearQuery();
             for (String k : u.getQueryParameterNames()) {
                 if (TRACKING_PARAMS.contains(k.toLowerCase(Locale.ROOT))) continue;
-                for (String v : u.getQueryParameters(k)) {
-                    b.appendQueryParameter(k, v);
-                }
+                for (String v : u.getQueryParameters(k)) b.appendQueryParameter(k, v);
             }
             return b.build().toString();
         } catch (Exception e) {
@@ -214,33 +181,45 @@ public class BrowserPowerPack {
 
         String[] items = new String[]{
                 "⬇ Download Pro (yt-dlp + FFmpeg di APK)",
-                "🛡 AdBlock Shield: " + (adBlockEnabled ? "ON" : "OFF") + " (" + BLOCKED_COUNT.get() + " iklan diblokir)",
+                "📥 Antrean Download & Folder CYdhSBrowser",
+                "🕵 Mode Incognito (Profil Terpisah)",
+                "📺 Picture-in-Picture (PiP Video)",
+                "🔎 Cari di Halaman (Find in Page)",
+                "🛡 AdBlock: " + (adBlockEnabled ? "ON" : "OFF") + " (" + BLOCKED_COUNT.get() + " blok | " + AdFilterManager.getDomainCount() + " domain)",
+                "🌐 Update Filter AdBlock (EasyList + AdAway) [" + AdFilterManager.getLastUpdateLabel() + "]",
                 (wl ? "✅ Izinkan iklan di " : "🚫 Whitelist situs: ") + (TextUtils.isEmpty(host) ? "-" : host),
-                "🎧 Background Play (audio jalan saat minimize): " + (bgPlayEnabled ? "ON" : "OFF"),
+                "🎧 Background Play (Foreground Service): " + (bgPlayEnabled ? "ON" : "OFF"),
                 "🖥 Mode Desktop: " + (desktopEnabled ? "ON" : "OFF"),
                 "📖 Reader Mode (Baca Bersih + A+/A-)",
                 "🌓 Smart Dark Content: " + (smartDarkOn ? "ON" : "OFF"),
-                "⏬ Auto-Scroll Halaman: " + (autoScrollOn ? "STOP" : "MULAI"),
+                "⏬ Auto-Scroll: " + (autoScrollOn ? "STOP" : "MULAI"),
                 "🧹 Salin URL Bersih (tanpa utm/si/fbclid)",
                 "🔄 Update Engine yt-dlp (Nightly)",
                 "🗑 Bersihkan Cache Temp yt-dlp"
         };
 
         new AlertDialog.Builder(activity)
-                .setTitle("⚡ CYdhS Power Pack v4.0")
+                .setTitle("⚡ CYdhS Power Pack v4.5 Pro")
                 .setItems(items, (d, i) -> {
                     SharedPreferences sp = activity.getSharedPreferences(PREF, Context.MODE_PRIVATE);
                     switch (i) {
-                        case 0:
-                            if (openDownloader != null) openDownloader.run();
-                            break;
-                        case 1:
+                        case 0: if (openDownloader != null) openDownloader.run(); break;
+                        case 1: DownloadQueueManager.showQueueDialog(activity); break;
+                        case 2: DailyFeaturesPack.openIncognito(activity, curUrl); break;
+                        case 3: DailyFeaturesPack.enterPip(activity, webView); break;
+                        case 4: DailyFeaturesPack.showFindInPage(activity, null, webView); break;
+                        case 5:
                             adBlockEnabled = !adBlockEnabled;
                             sp.edit().putBoolean(KEY_ADBLOCK, adBlockEnabled).apply();
                             Toast.makeText(activity, "AdBlock: " + (adBlockEnabled ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
                             if (webView != null) webView.reload();
                             break;
-                        case 2:
+                        case 6:
+                            AdFilterManager.updateFiltersAsync(activity, (ok, msg) -> {
+                                if (ok && webView != null) webView.reload();
+                            });
+                            break;
+                        case 7:
                             if (!TextUtils.isEmpty(host)) {
                                 if (wl) whitelist.remove(host); else whitelist.add(host);
                                 sp.edit().putStringSet(KEY_WHITELIST, new HashSet<>(whitelist)).apply();
@@ -248,22 +227,20 @@ public class BrowserPowerPack {
                                 if (webView != null) webView.reload();
                             }
                             break;
-                        case 3:
+                        case 8:
                             bgPlayEnabled = !bgPlayEnabled;
                             sp.edit().putBoolean(KEY_BGPLAY, bgPlayEnabled).apply();
+                            if (!bgPlayEnabled) MediaBgService.stop(activity);
                             Toast.makeText(activity, "Background Play: " + (bgPlayEnabled ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
                             break;
-                        case 4:
+                        case 9:
                             desktopEnabled = !desktopEnabled;
                             sp.edit().putBoolean(KEY_DESKTOP, desktopEnabled).apply();
                             applyDesktopMode(webView);
                             if (webView != null) webView.reload();
-                            Toast.makeText(activity, "Mode Desktop: " + (desktopEnabled ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
                             break;
-                        case 5:
-                            openReaderMode(webView);
-                            break;
-                        case 6:
+                        case 10: openReaderMode(webView); break;
+                        case 11:
                             smartDarkOn = !smartDarkOn;
                             if (webView != null) {
                                 String cssJs = smartDarkOn
@@ -272,16 +249,15 @@ public class BrowserPowerPack {
                                 webView.evaluateJavascript(cssJs, null);
                             }
                             break;
-                        case 7:
+                        case 12:
                             autoScrollOn = !autoScrollOn;
                             if (webView != null) {
-                                String sJs = autoScrollOn
+                                webView.evaluateJavascript(autoScrollOn
                                         ? "window.__cydhs_scr=setInterval(function(){window.scrollBy(0,2);},28);"
-                                        : "if(window.__cydhs_scr)clearInterval(window.__cydhs_scr);";
-                                webView.evaluateJavascript(sJs, null);
+                                        : "if(window.__cydhs_scr)clearInterval(window.__cydhs_scr);", null);
                             }
                             break;
-                        case 8:
+                        case 13:
                             String clean = cleanTrackingUrl(curUrl);
                             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null && !TextUtils.isEmpty(clean)) {
@@ -289,19 +265,14 @@ public class BrowserPowerPack {
                                 Toast.makeText(activity, "URL bersih disalin!", Toast.LENGTH_SHORT).show();
                             }
                             break;
-                        case 9:
-                            EmbeddedMediaEngine.updateEngineAsync(activity, true, logCb);
-                            break;
-                        case 10:
+                        case 14: EmbeddedMediaEngine.updateEngineAsync(activity, true, logCb); break;
+                        case 15:
                             try {
-                                java.io.File c = activity.getExternalCacheDir();
+                                File c = activity.getExternalCacheDir();
                                 int del = 0;
                                 if (c != null && c.listFiles() != null) {
-                                    for (java.io.File f : c.listFiles()) {
-                                        if (f.getName().startsWith("ytdlp_")) {
-                                            del++;
-                                            deleteDir(f);
-                                        }
+                                    for (File f : c.listFiles()) {
+                                        if (f.getName().startsWith("ytdlp_")) { del++; deleteDir(f); }
                                     }
                                 }
                                 Toast.makeText(activity, "Temp dibersihkan (" + del + " folder)", Toast.LENGTH_SHORT).show();
@@ -313,10 +284,10 @@ public class BrowserPowerPack {
                 .show();
     }
 
-    private static void deleteDir(java.io.File f) {
+    private static void deleteDir(File f) {
         if (f == null || !f.exists()) return;
         if (f.isDirectory() && f.listFiles() != null) {
-            for (java.io.File k : f.listFiles()) deleteDir(k);
+            for (File k : f.listFiles()) deleteDir(k);
         }
         try { f.delete(); } catch (Exception ignored) {}
     }

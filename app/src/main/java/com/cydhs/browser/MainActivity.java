@@ -249,6 +249,16 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         BrowserPowerPack.init(this);
+        MediaBgService.setActionListener(new MediaBgService.ActionListener() {
+            @Override public void onMediaTogglePlay(boolean shouldPlay) {
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(
+                    "document.querySelectorAll('video,audio').forEach(function(e){try{" + (shouldPlay ? "e.play()" : "e.pause()") + ";}catch(x){}});", null); });
+            }
+            @Override public void onMediaStop() {
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(
+                    "document.querySelectorAll('video,audio').forEach(function(e){try{e.pause();}catch(x){}});", null); });
+            }
+        });
         EmbeddedMediaEngine.warmUpAsync(this);
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
@@ -431,7 +441,7 @@ public class MainActivity extends AppCompatActivity {
                     if (request != null && request.getUrl() != null) {
                         String urlStr = request.getUrl().toString();
                         String host = request.getUrl().getHost();
-                        if (adBlock && host != null && isAdHost(host)) {
+                        if (false && adBlock && host != null && isAdHost(host)) {
                             return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
                         }
                         if (urlStr.contains(".mp4") || urlStr.contains(".m3u8") || urlStr.contains(".mp3") || urlStr.contains(".webm")) {
@@ -531,7 +541,8 @@ public class MainActivity extends AppCompatActivity {
 
             root.addView(omnibox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
-            root.addView(quickScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            DailyFeaturesPack.polishAndAugmentQuickBar(MainActivity.this, quickScroll, webView, () -> DownloadQueueManager.showQueueDialog(MainActivity.this), () -> BrowserPowerPack.showPowerMenu(MainActivity.this, webView, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); }, () -> EmbeddedMediaEngine.showDownloadSheet(MainActivity.this, webView, webView != null ? webView.getUrl() : "", mediaLinks, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); })));
+        root.addView(quickScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             root.addView(bottomNav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -1033,5 +1044,11 @@ public class MainActivity extends AppCompatActivity {
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, android.content.res.Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        DailyFeaturesPack.onPipModeChanged(isInPictureInPictureMode, findViewById(android.R.id.content), webView);
     }
 }

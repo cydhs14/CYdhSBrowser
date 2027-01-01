@@ -1,0 +1,8 @@
+-dontobfuscate
+-dontwarn kotlin.**
+-dontwarn com.yausername.**
+-keep class com.yausername.** { *; }
+-keep class com.cydhs.browser.** { *; }
+-keep class kotlin.Unit { *; }
+-keep class kotlin.jvm.functions.** { *; }
+-keepattributes Signature,InnerClasses,EnclosingMethod,Annotation,*Annotation*
