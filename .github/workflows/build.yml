@@ -21,6 +21,7 @@ jobs:
         run: |
           set -e
           SDK_ROOT="$HOME/android-sdk"
+          rm -rf "$SDK_ROOT/cmdline-tools/latest" "$SDK_ROOT/cmdline-tools/cmdline-tools"
           mkdir -p "$SDK_ROOT/cmdline-tools"
           curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q -o /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
