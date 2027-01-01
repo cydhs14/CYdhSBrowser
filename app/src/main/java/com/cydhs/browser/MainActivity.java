@@ -66,6 +66,7 @@ import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
+    private volatile String cydhsPageHost = "";
     private static final String PREFS = "cydhs_browser_v30";
     private static final String PROXY_ORIGIN = "http://127.0.0.1:8787";
     private static final String PROXY_BASE = PROXY_ORIGIN + "/fetch";
@@ -421,11 +422,11 @@ public class MainActivity extends AppCompatActivity {
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            String __u = request.getUrl() != null ? request.getUrl().toString() : "";
-            android.webkit.WebResourceResponse __blk = BrowserPowerPack.blockIfAd(__u, view.getUrl());
+            String __u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
+            android.webkit.WebResourceResponse __blk = BrowserPowerPack.blockIfAd(__u, cydhsPageHost);
             if (__blk != null) return __blk;
             if (BrowserPowerPack.isSniffableMediaUrl(__u)) {
-                runOnUiThread(() -> { if (!mediaLinks.contains(__u)) { mediaLinks.add(0, __u); if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1); } });
+                runOnUiThread(() -> { if (mediaLinks != null && !mediaLinks.contains(__u)) { mediaLinks.add(0, __u); if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1); } });
             }
                     if (request != null && request.getUrl() != null) {
                         String urlStr = request.getUrl().toString();
@@ -458,6 +459,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
                     isLoading = true;
                     if (reloadBtn != null) reloadBtn.setText("×");
                     updateSecurityBadge(url);
@@ -465,6 +467,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+            try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
             if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
                     isLoading = false;
                     if (reloadBtn != null) reloadBtn.setText("↻");
