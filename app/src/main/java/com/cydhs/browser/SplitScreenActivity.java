@@ -131,6 +131,7 @@ public class SplitScreenActivity extends Activity {
     private void setupWebView(WebView wv, EditText bar, boolean isTop) {
         WebSettings ws = wv.getSettings();
         ws.setJavaScriptEnabled(true);
+        BrowserEssentialsHelper.configureWebView(wv);
         ws.setDomStorageEnabled(true);
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
@@ -142,8 +143,80 @@ public class SplitScreenActivity extends Activity {
         ExtensionManager.attachBridge(this, wv);
         MediaOverlayManager.attachBridge(this, wv);
 
-        wv.setWebChromeClient(new WebChromeClient());
+        wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(android.webkit.WebView _v, boolean _d, boolean _g, android.os.Message _m) {
+                return BrowserEssentialsHelper.handleCreateWindow(BrowserEssentialsHelper.activityOf(_v), _v, _d, _g, _m);
+            }
+
+            @Override
+            public boolean onShowFileChooser(android.webkit.WebView _v, android.webkit.ValueCallback<android.net.Uri[]> _cb, android.webkit.WebChromeClient.FileChooserParams _fp) {
+                return BrowserEssentialsHelper.handleFileChooser(BrowserEssentialsHelper.activityOf(_v), _cb, _fp);
+            }
+
+            @Override
+            public void onShowCustomView(android.view.View _cv, android.webkit.WebChromeClient.CustomViewCallback _cb) {
+                BrowserEssentialsHelper.onShowCustomView(SplitScreenActivity.this, _cv, _cb);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                BrowserEssentialsHelper.onHideCustomView(SplitScreenActivity.this);
+            }
+
+            @Override
+            public boolean onJsAlert(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsAlert(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsConfirm(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsConfirm(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsPrompt(android.webkit.WebView _v, String _u, String _m, String _dv, android.webkit.JsPromptResult _r) {
+                return BrowserEssentialsHelper.handleJsPrompt(BrowserEssentialsHelper.activityOf(_v), _u, _m, _dv, _r);
+            }
+
+            @Override
+            public void onPermissionRequest(android.webkit.PermissionRequest _r) {
+                BrowserEssentialsHelper.handlePermissionRequest(SplitScreenActivity.this, _r);
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String _o, android.webkit.GeolocationPermissions.Callback _cb) {
+                BrowserEssentialsHelper.handleGeolocationPrompt(SplitScreenActivity.this, _o, _cb);
+            }
+        });
         wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(android.webkit.WebView _v, android.webkit.WebResourceRequest _r) {
+                if (DeepLinkHelper.handle(_v.getContext(), _v, _r)) return true;
+                return super.shouldOverrideUrlLoading(_v, _r);
+            }
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(android.webkit.WebView _v, String _u) {
+                if (DeepLinkHelper.handleUrl(_v.getContext(), _v, _u)) return true;
+                return super.shouldOverrideUrlLoading(_v, _u);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView _v, android.webkit.RenderProcessGoneDetail _d) {
+                return BrowserEssentialsHelper.handleRenderProcessGone(BrowserEssentialsHelper.activityOf(_v), _v);
+            }
+
+            @Override
+            public void onReceivedSslError(android.webkit.WebView _v, android.webkit.SslErrorHandler _h, android.net.http.SslError _e) {
+                BrowserEssentialsHelper.handleSslError(BrowserEssentialsHelper.activityOf(_v), _h, _e);
+            }
+
+            @Override
+            public void onReceivedHttpAuthRequest(android.webkit.WebView _v, android.webkit.HttpAuthHandler _h, String _host, String _realm) {
+                BrowserEssentialsHelper.handleHttpAuth(BrowserEssentialsHelper.activityOf(_v), _h, _host, _realm);
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String reqUrl = request != null && request.getUrl() != null ? request.getUrl().toString() : "";
@@ -155,6 +228,7 @@ public class SplitScreenActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                BrowserEssentialsHelper.onPageStarted(BrowserEssentialsHelper.activityOf(view), view, url);
                 if (isTop) topUrl = url; else botUrl = url;
                 bar.setText(url);
                 ExtensionManager.injectForUrl(SplitScreenActivity.this, view, url, "start");
@@ -162,6 +236,7 @@ public class SplitScreenActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
                 if (isTop) topUrl = url; else botUrl = url;
                 bar.setText(url);
                 ExtensionManager.injectForUrl(SplitScreenActivity.this, view, url, "end");
@@ -257,5 +332,11 @@ public class SplitScreenActivity extends Activity {
         if (topWv != null) { topWv.destroy(); topWv = null; }
         if (botWv != null) { botWv.destroy(); botWv = null; }
         super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (BrowserEssentialsHelper.handleActivityResult(this, requestCode, resultCode, data)) return;
+        super.onActivityResult(requestCode, resultCode, data);
     }
 }

@@ -248,6 +248,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashCatcher.install(this);
+        BrowserEssentialsHelper.captureIntent(this, getIntent());
+        BrowserEssentialsHelper.maybePromptLock(this, false);
         BrowserPowerPack.init(this);
         MediaBgService.setActionListener(new MediaBgService.ActionListener() {
             @Override public void onMediaTogglePlay(boolean shouldPlay) {
@@ -423,6 +426,7 @@ public class MainActivity extends AppCompatActivity {
             applyWebSettings();
 
             webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+                if (BlobDownloadHelper.handleDownloadStart(MainActivity.this, url, userAgent, contentDisposition, mimetype)) return;
                 if (url != null && (url.startsWith("magnet:") || url.endsWith(".torrent") || "application/x-bittorrent".equals(mimetype))) {
                     handleTorrent(url);
                     return;
@@ -431,6 +435,21 @@ public class MainActivity extends AppCompatActivity {
             });
 
             webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView _v, android.webkit.RenderProcessGoneDetail _d) {
+                return BrowserEssentialsHelper.handleRenderProcessGone(BrowserEssentialsHelper.activityOf(_v), _v);
+            }
+
+            @Override
+            public void onReceivedSslError(android.webkit.WebView _v, android.webkit.SslErrorHandler _h, android.net.http.SslError _e) {
+                BrowserEssentialsHelper.handleSslError(BrowserEssentialsHelper.activityOf(_v), _h, _e);
+            }
+
+            @Override
+            public void onReceivedHttpAuthRequest(android.webkit.WebView _v, android.webkit.HttpAuthHandler _h, String _host, String _realm) {
+                BrowserEssentialsHelper.handleHttpAuth(BrowserEssentialsHelper.activityOf(_v), _h, _host, _realm);
+            }
+
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             String __u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
@@ -454,6 +473,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        if (DeepLinkHelper.handle(view.getContext(), view, request)) return true;
                     Uri u = request.getUrl();
                     if (u == null) return false;
                     String scheme = u.getScheme();
@@ -470,6 +490,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                BrowserEssentialsHelper.onPageStarted(BrowserEssentialsHelper.activityOf(view), view, url);
             try { String __ch = (url != null) ? android.net.Uri.parse(url).getHost() : ""; cydhsPageHost = (__ch != null) ? __ch.toLowerCase(java.util.Locale.ROOT) : ""; } catch (Exception ignored) {}
                     isLoading = true;
                     if (reloadBtn != null) reloadBtn.setText("×");
@@ -478,6 +499,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+                BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
                 SleepTimerManager.setActiveWebView(MainActivity.this, view);
                 SessionBackupManager.recordVisit(MainActivity.this, url, view.getTitle());
                 SessionBackupManager.maybeRestoreOnce(MainActivity.this, view);
@@ -513,6 +535,51 @@ public class MainActivity extends AppCompatActivity {
             });
 
             webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(android.webkit.WebView _v, boolean _d, boolean _g, android.os.Message _m) {
+                return BrowserEssentialsHelper.handleCreateWindow(BrowserEssentialsHelper.activityOf(_v), _v, _d, _g, _m);
+            }
+
+            @Override
+            public boolean onShowFileChooser(android.webkit.WebView _v, android.webkit.ValueCallback<android.net.Uri[]> _cb, android.webkit.WebChromeClient.FileChooserParams _fp) {
+                return BrowserEssentialsHelper.handleFileChooser(BrowserEssentialsHelper.activityOf(_v), _cb, _fp);
+            }
+
+            @Override
+            public void onShowCustomView(android.view.View _cv, android.webkit.WebChromeClient.CustomViewCallback _cb) {
+                BrowserEssentialsHelper.onShowCustomView(MainActivity.this, _cv, _cb);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                BrowserEssentialsHelper.onHideCustomView(MainActivity.this);
+            }
+
+            @Override
+            public boolean onJsAlert(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsAlert(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsConfirm(android.webkit.WebView _v, String _u, String _m, android.webkit.JsResult _r) {
+                return BrowserEssentialsHelper.handleJsConfirm(BrowserEssentialsHelper.activityOf(_v), _u, _m, _r);
+            }
+
+            @Override
+            public boolean onJsPrompt(android.webkit.WebView _v, String _u, String _m, String _dv, android.webkit.JsPromptResult _r) {
+                return BrowserEssentialsHelper.handleJsPrompt(BrowserEssentialsHelper.activityOf(_v), _u, _m, _dv, _r);
+            }
+
+            @Override
+            public void onPermissionRequest(android.webkit.PermissionRequest _r) {
+                BrowserEssentialsHelper.handlePermissionRequest(MainActivity.this, _r);
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String _o, android.webkit.GeolocationPermissions.Callback _cb) {
+                BrowserEssentialsHelper.handleGeolocationPrompt(MainActivity.this, _o, _cb);
+            }
+
                 @Override
                 public void onProgressChanged(WebView view, int newProgress) {
                     if (progressBar == null) return;
@@ -586,6 +653,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (BrowserEssentialsHelper.handleActivityResult(this, requestCode, resultCode, data)) return;
         if (SessionBackupManager.handleActivityResult(this, requestCode, resultCode, data)) return;
         if (QrToolActivity.handleScanResult(this, requestCode, resultCode, data)) return;
         super.onActivityResult(requestCode, resultCode, data);
@@ -740,6 +808,7 @@ public class MainActivity extends AppCompatActivity {
     private void applyWebSettings() {
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
+        BrowserEssentialsHelper.configureWebView(webView);
         ws.setDomStorageEnabled(true);
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
@@ -1056,5 +1125,12 @@ public class MainActivity extends AppCompatActivity {
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, android.content.res.Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         DailyFeaturesPack.onPipModeChanged(isInPictureInPictureMode, findViewById(android.R.id.content), webView);
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        BrowserEssentialsHelper.onNewIntent(this, intent);
     }
 }

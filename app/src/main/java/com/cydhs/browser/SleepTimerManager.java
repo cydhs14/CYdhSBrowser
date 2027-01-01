@@ -8,6 +8,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,6 +35,8 @@ public class SleepTimerManager {
     private static WeakReference<WebView> wvRef = new WeakReference<>(null);
     private static Context appCtx = null;
     private static long endElapsedMs = 0L;
+    private static MediaSession mediaSession = null;
+    private static boolean assumedPlaying = true;
 
     private static final Runnable TICK = new Runnable() {
         @Override
@@ -40,9 +45,11 @@ public class SleepTimerManager {
             long rem = endElapsedMs - SystemClock.elapsedRealtime();
             if (rem <= 0L) {
                 endElapsedMs = 0L;
+                assumedPlaying = false;
                 pauseActiveMedia();
                 try { MediaBgService.stop(appCtx); } catch (Throwable ignored) {}
                 cancelNotification(appCtx);
+                releaseMediaSession();
                 Toast.makeText(appCtx, "Sleep Timer selesai — media dijeda", Toast.LENGTH_LONG).show();
                 return;
             }
@@ -72,13 +79,13 @@ public class SleepTimerManager {
                 "⏪ Mundur -15 detik",
                 "⏯ Play / Pause Media",
                 "⏩ Maju +15 detik",
-                "⚡ Speed: 1.0x / 1.5x / 2.0x",
+                "⚡ Speed: 0.75x – 2.5x",
                 "⏰ Sleep 15 menit",
                 "⏰ Sleep 30 menit",
                 "⏰ Sleep 45 menit",
                 "⏰ Sleep 60 menit",
                 "⏰ Sleep 90 menit",
-                "🎛 Tampilkan Notifikasi Remote (-15s / +15s)",
+                "🎧 Aktifkan Remote Notifikasi & TWS MediaSession",
                 "❌ Batalkan Sleep Timer & Tutup Remote"
         };
         new AlertDialog.Builder(act)
@@ -95,8 +102,9 @@ public class SleepTimerManager {
                         case 7: startTimer(act, 60); break;
                         case 8: startTimer(act, 90); break;
                         case 9:
+                            assumedPlaying = true;
                             updateRemoteNotification(act, true);
-                            Toast.makeText(act, "Remote notifikasi aktif (-15s / ⏯ / +15s)", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(act, "Remote notifikasi & tombol TWS aktif", Toast.LENGTH_SHORT).show();
                             break;
                         case 10:
                             cancelTimer(act);
@@ -121,7 +129,9 @@ public class SleepTimerManager {
     }
 
     public static void startTimer(Context ctx, int minutes) {
+        if (ctx == null) return;
         appCtx = ctx.getApplicationContext();
+        assumedPlaying = true;
         MAIN.removeCallbacks(TICK);
         endElapsedMs = SystemClock.elapsedRealtime() + (minutes * 60_000L);
         updateRemoteNotification(appCtx, true);
@@ -131,9 +141,11 @@ public class SleepTimerManager {
 
     public static void cancelTimer(Context ctx) {
         endElapsedMs = 0L;
+        assumedPlaying = false;
         MAIN.removeCallbacks(TICK);
-        cancelNotification(ctx.getApplicationContext());
-        Toast.makeText(ctx, "Sleep Timer & remote dimatikan", Toast.LENGTH_SHORT).show();
+        if (ctx != null) cancelNotification(ctx.getApplicationContext());
+        releaseMediaSession();
+        if (ctx != null) Toast.makeText(ctx, "Sleep Timer & remote dimatikan", Toast.LENGTH_SHORT).show();
     }
 
     public static long getRemainingMinutes() {
@@ -155,11 +167,15 @@ public class SleepTimerManager {
     }
 
     public static void togglePlayActive() {
+        assumedPlaying = !assumedPlaying;
         evalJs("var ms=document.querySelectorAll('video,audio');if(ms.length){var m=ms[0];if(m.paused)m.play().catch(function(){});else m.pause();}");
+        updatePlaybackState();
     }
 
     private static void pauseActiveMedia() {
+        assumedPlaying = false;
         evalJs("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();}catch(e){}});");
+        updatePlaybackState();
     }
 
     private static void evalJs(String body) {
@@ -171,30 +187,90 @@ public class SleepTimerManager {
         });
     }
 
-    private static void updateRemoteNotification(Context ctx, boolean active) {
-        if (!active) return;
+    private static void ensureMediaSession(Context ctx) {
+        if (ctx == null || Build.VERSION.SDK_INT < 21) return;
         try {
-            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CH_ID, "Media Remote & Sleep Timer", NotificationManager.IMPORTANCE_LOW);
-                nm.createNotificationChannel(ch);
+            if (mediaSession == null) {
+                mediaSession = new MediaSession(ctx.getApplicationContext(), "CYdhSMediaSession");
+                mediaSession.setCallback(new MediaSession.Callback() {
+                    @Override public void onPlay() { assumedPlaying = true; evalJs("var ms=document.querySelectorAll('video,audio');if(ms.length)ms[0].play().catch(function(){});"); updatePlaybackState(); }
+                    @Override public void onPause() { pauseActiveMedia(); }
+                    @Override public void onRewind() { seekActive(-15); }
+                    @Override public void onFastForward() { seekActive(15); }
+                    @Override public void onSkipToPrevious() { seekActive(-15); }
+                    @Override public void onSkipToNext() { seekActive(15); }
+                    @Override public void onStop() { cancelTimer(appCtx); }
+                }, MAIN);
+                mediaSession.setActive(true);
             }
+            WebView wv = wvRef.get();
+            String title = (wv != null && wv.getTitle() != null && !wv.getTitle().isEmpty()) ? wv.getTitle() : "CYdhSBrowser Media";
             long rem = getRemainingMinutes();
-            String sub = rem > 0 ? String.format(Locale.US, "Sleep dalam ~%d menit", rem) : "Kontrol cepat media aktif";
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(ctx, CH_ID)
-                    : new Notification.Builder(ctx);
-            b.setSmallIcon(android.R.drawable.ic_media_play)
-                    .setContentTitle("CYdhS Media Remote")
-                    .setContentText(sub)
-                    .setOngoing(rem > 0)
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_rew, "-15s", actionPi(ctx, ACTION_SEEK_BACK, 1)).build())
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_play, "⏯", actionPi(ctx, ACTION_TOGGLE_PLAY, 2)).build())
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_ff, "+15s", actionPi(ctx, ACTION_SEEK_FWD, 3)).build())
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", actionPi(ctx, ACTION_STOP_SLEEP, 4)).build());
-            nm.notify(NOTIF_ID, b.build());
+            String sub = rem > 0 ? String.format(Locale.US, "Sleep dalam ~%d mnt", rem) : "CYdhS Media Remote";
+            mediaSession.setMetadata(new MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, sub)
+                    .build());
+            updatePlaybackState();
         } catch (Throwable ignored) {}
+    }
+
+    private static void updatePlaybackState() {
+        if (mediaSession == null || Build.VERSION.SDK_INT < 21) return;
+        try {
+            long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                    | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_REWIND
+                    | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_SKIP_TO_NEXT
+                    | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP;
+            mediaSession.setPlaybackState(new PlaybackState.Builder()
+                    .setActions(actions)
+                    .setState(assumedPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                            PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                    .build());
+        } catch (Throwable ignored) {}
+    }
+
+    private static void releaseMediaSession() {
+        if (mediaSession != null) {
+            try { mediaSession.setActive(false); } catch (Throwable ignored) {}
+            try { mediaSession.release(); } catch (Throwable ignored) {}
+            mediaSession = null;
+        }
+    }
+
+    private static void updateRemoteNotification(Context ctx, boolean active) {
+        if (!active || ctx == null) return;
+        final Context c = ctx.getApplicationContext();
+        MAIN.post(() -> {
+            try {
+                ensureMediaSession(c);
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel ch = new NotificationChannel(CH_ID, "Media Remote & Sleep Timer", NotificationManager.IMPORTANCE_LOW);
+                    nm.createNotificationChannel(ch);
+                }
+                long rem = getRemainingMinutes();
+                String sub = rem > 0 ? String.format(Locale.US, "Sleep dalam ~%d menit", rem) : "Kontrol TWS & lockscreen aktif";
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(c, CH_ID)
+                        : new Notification.Builder(c);
+                b.setSmallIcon(android.R.drawable.ic_media_play)
+                        .setContentTitle("CYdhS Media Remote")
+                        .setContentText(sub)
+                        .setOngoing(rem > 0)
+                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_rew, "-15s", actionPi(c, ACTION_SEEK_BACK, 1)).build())
+                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_play, "⏯", actionPi(c, ACTION_TOGGLE_PLAY, 2)).build())
+                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_ff, "+15s", actionPi(c, ACTION_SEEK_FWD, 3)).build())
+                        .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", actionPi(c, ACTION_STOP_SLEEP, 4)).build());
+                if (Build.VERSION.SDK_INT >= 21 && mediaSession != null) {
+                    b.setStyle(new Notification.MediaStyle()
+                            .setMediaSession(mediaSession.getSessionToken())
+                            .setShowActionsInCompactView(0, 1, 2));
+                }
+                nm.notify(NOTIF_ID, b.build());
+            } catch (Throwable ignored) {}
+        });
     }
 
     private static PendingIntent actionPi(Context ctx, String action, int code) {

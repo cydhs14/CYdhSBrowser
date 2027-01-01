@@ -255,6 +255,7 @@ public class DailyFeaturesPack {
             if (webView != null && webView.getUrl() != null) qi.putExtra(QrToolActivity.EXTRA_TEXT, webView.getUrl());
             activity.startActivityForResult(qi, QrToolActivity.REQ_QR_SCAN);
         });
+        addChip(activity, row, "ESS", "#0F766E", v -> BrowserEssentialsHelper.showEssentialsHub(activity, webView));
         addChip(activity, row, "PWR", "#334155", v -> { if (openPower != null) openPower.run(); });
     }
 

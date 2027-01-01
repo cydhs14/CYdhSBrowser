@@ -7,3 +7,5 @@
 -keep class kotlin.jvm.functions.** { *; }
 -keepattributes Signature,InnerClasses,EnclosingMethod,Annotation,*Annotation*
 -keep class com.google.zxing.** { *; }
+-keepattributes JavascriptInterface
+-keepclassmembers class com.cydhs.browser.** { @android.webkit.JavascriptInterface <methods>; }

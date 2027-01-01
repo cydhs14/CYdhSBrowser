@@ -215,7 +215,8 @@ public class BrowserPowerPack {
                 "◫ Split-Screen Dual WebView",
                 "🗂 Sesi, Tab Grid & Backup Bookmark .html",
                 "🌙 Sleep Timer & Remote Media (-15s / +15s)",
-                "📷 QR Code Share & Scanner Kamera"
+                "📷 QR Code Share & Scanner Kamera",
+                "🛠 Essentials Hub (DL / Dark / Site / Lock / Log)"
         };
 
         new AlertDialog.Builder(activity)
@@ -308,6 +309,7 @@ public class BrowserPowerPack {
                             android.content.Intent qi = new android.content.Intent(activity, QrToolActivity.class);
                             qi.putExtra(QrToolActivity.EXTRA_TEXT, curUrl);
                             activity.startActivityForResult(qi, QrToolActivity.REQ_QR_SCAN); break; }
+                        case 32: BrowserEssentialsHelper.showEssentialsHub(activity, webView); break;
                         case 21:
                             try {
                                 File c = activity.getExternalCacheDir();
