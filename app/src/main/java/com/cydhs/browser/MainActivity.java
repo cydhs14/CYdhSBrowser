@@ -247,6 +247,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        BrowserPowerPack.init(this);
+        EmbeddedMediaEngine.warmUpAsync(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
+        }
         loadState();
         if (tabs.isEmpty()) tabs.add(new TabItem("New Tab", "about:home"));
 
@@ -416,6 +421,12 @@ public class MainActivity extends AppCompatActivity {
             webView.setWebViewClient(new WebViewClient() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            String __u = request.getUrl() != null ? request.getUrl().toString() : "";
+            android.webkit.WebResourceResponse __blk = BrowserPowerPack.blockIfAd(__u, view.getUrl());
+            if (__blk != null) return __blk;
+            if (BrowserPowerPack.isSniffableMediaUrl(__u)) {
+                runOnUiThread(() -> { if (!mediaLinks.contains(__u)) { mediaLinks.add(0, __u); if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1); } });
+            }
                     if (request != null && request.getUrl() != null) {
                         String urlStr = request.getUrl().toString();
                         String host = request.getUrl().getHost();
@@ -454,6 +465,7 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+            if (view != null) view.evaluateJavascript(BrowserPowerPack.buildPowerInjectJs(url), null);
                     isLoading = false;
                     if (reloadBtn != null) reloadBtn.setText("↻");
                     if (web3Enabled && view != null) {
@@ -651,15 +663,17 @@ public class MainActivity extends AppCompatActivity {
         String curUrl = tabs.get(activeTab).url;
         String ytdlpCmd = "yt-dlp -f 'bv*+ba/b' --merge-output-format mp4 -P /sdcard/Download '" + curUrl.replace("'", "'\\''") + "'";
         List<String> items = new ArrayList<>();
-        items.add("[yt-dlp Sosmed] " + curUrl);
+        items.add("⬇ Download Pro di APK (yt-dlp + FFmpeg)");
         items.addAll(mediaLinks);
 
         new AlertDialog.Builder(this)
             .setTitle("Media & Social Downloader")
             .setItems(items.toArray(new String[0]), (d, i) -> {
                 if (i == 0) {
-                    copyText("YTDLP", ytdlpCmd);
-                    Toast.makeText(this, "Perintah yt-dlp disalin untuk Termux", Toast.LENGTH_SHORT).show();
+                    EmbeddedMediaEngine.showDownloadSheet(MainActivity.this, webView, curUrl, mediaLinks, (ok, label) -> {
+                        downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label);
+                        saveState();
+                    });
                 } else {
                     enqueueDownload(items.get(i), null, null);
                 }
@@ -842,7 +856,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showMenuDialog() {
         String[] items = {
-            "Save Offline Page", "Offline Pages", "Buka PDF / Dokumen", "Media & yt-dlp Grabber",
+            "Save Offline Page", "Offline Pages", "Buka PDF / Dokumen", "⚡ Power Pack & Download Pro",
             "Web3 Wallet", "Reader Mode", "Bookmarks", "History", "Downloads", "Torrent / Magnet",
             "Find in Page", (desktopMode ? "✓ " : "") + "Desktop Mode",
             (incognito ? "✓ " : "") + "Incognito", (adBlock ? "✓ " : "") + "AdBlock", "Share URL"
@@ -852,7 +866,7 @@ public class MainActivity extends AppCompatActivity {
                 case 0: saveOfflinePage(); break;
                 case 1: showOfflineDialog(); break;
                 case 2: openDocPicker(); break;
-                case 3: showMediaGrabberDialog(); break;
+                case 3: BrowserPowerPack.showPowerMenu(MainActivity.this, webView, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); }, () -> EmbeddedMediaEngine.showDownloadSheet(MainActivity.this, webView, webView != null ? webView.getUrl() : "", mediaLinks, (ok, label) -> { downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label); saveState(); })); break;
                 case 4: showWalletDialog(); break;
                 case 5: enableReaderMode(); break;
                 case 6: showBookmarksDialog(); break;
