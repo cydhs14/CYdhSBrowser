@@ -56,6 +56,10 @@ public class SleepTimerManager {
         if (wv != null) wvRef = new WeakReference<>(wv);
     }
 
+    public static Context getAppContext() {
+        return appCtx;
+    }
+
     public static WebView getActiveWebView() {
         return wvRef.get();
     }
