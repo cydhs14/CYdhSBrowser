@@ -430,8 +430,9 @@ public class MediaOverlayManager {
 
         if (bestDirect != null && !bestDirect.isSplitOnly) {
             final String dUrl = bestDirect.url;
+            final String dMime = bestDirect.isAudioOnly ? "audio/mpeg" : "video/mp4";
             labels.add("⚡ Download Cepat " + bestDirect.label + " (Resume OK)");
-            actions.add(() -> DirectMediaDownloader.download(act, wv, dUrl, null, bestDirect.isAudioOnly ? "audio/mpeg" : "video/mp4", null));
+            actions.add(() -> DirectMediaDownloader.download(act, wv, dUrl, null, dMime, null));
         }
         if (bestMaster != null && !bestMaster.isTwimg) {
             final String mUrl = bestMaster.url;
@@ -457,8 +458,9 @@ public class MediaOverlayManager {
         for (MediaEntry e : entries) {
             if (!e.isSplitOnly || splitAdded >= 4) continue;
             final String sUrl = e.url;
+            final String sMime = e.isAudioOnly ? "audio/mp4" : "video/mp4";
             labels.add(e.label);
-            actions.add(() -> DirectMediaDownloader.download(act, wv, sUrl, null, e.isAudioOnly ? "audio/mp4" : "video/mp4", null));
+            actions.add(() -> DirectMediaDownloader.download(act, wv, sUrl, null, sMime, null));
             splitAdded++;
         }
 
