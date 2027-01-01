@@ -27,6 +27,8 @@ jobs:
             ~/android-sdk/build-tools/34.0.0
             ~/android-sdk/platform-tools
           key: cydhs-sdk34-g87-${{ hashFiles('gradle/**', 'settings.gradle', 'build.gradle', 'app/build.gradle') }}
+          restore-keys: |
+            cydhs-sdk34-g87-
 
       - name: Install Android SDK (cmdlinetools + API 34)
         run: |
