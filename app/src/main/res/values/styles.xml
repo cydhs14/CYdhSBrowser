@@ -1,7 +1,9 @@
 <resources>
-    <style name="Theme.CYdhSBrowser" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">#38BDF8</item>
-        <item name="android:statusBarColor">#090D16</item>
-        <item name="android:navigationBarColor">#0B1120</item>
+    <style name="Theme.CYdhSBrowser" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#0284C7</item>
+        <item name="android:windowBackground">#F8FAFC</item>
+        <item name="android:statusBarColor">#E2E8F0</item>
+        <item name="android:navigationBarColor">#E2E8F0</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

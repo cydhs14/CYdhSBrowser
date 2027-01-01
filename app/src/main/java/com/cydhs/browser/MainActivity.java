@@ -119,14 +119,14 @@ public class MainActivity extends AppCompatActivity {
         "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
         "<style>" +
         "*{box-sizing:border-box}" +
-        "body{margin:0;padding:18px 14px 36px;background:linear-gradient(180deg,#0E182B 0%,#090D16 55%);color:#E2E8F0;font-family:sans-serif}" +
+        "body{margin:0;padding:18px 14px 36px;background:linear-gradient(180deg,#E2E8F0 0%,#F8FAFC 55%);color:#0F172A;font-family:sans-serif}" +
         ".top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}" +
-        ".logo{font-size:22px;font-weight:800;color:#F8FAFC}.logo span{color:#38BDF8}" +
-        ".pill{font-size:10px;padding:4px 10px;border-radius:999px;background:#111C30;border:1px solid #1E293B;color:#94A3B8}" +
+        ".logo{font-size:22px;font-weight:800;color:#0F172A}.logo span{color:#38BDF8}" +
+        ".pill{font-size:10px;padding:4px 10px;border-radius:999px;background:#111C30;border:1px solid #CBD5E1;color:#475569}" +
         ".grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}" +
-        ".tile{display:flex;flex-direction:column;align-items:center;text-decoration:none;background:#111827;border:1px solid #1E293B;border-radius:14px;padding:14px 8px;color:#F8FAFC}" +
+        ".tile{display:flex;flex-direction:column;align-items:center;text-decoration:none;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:14px;padding:14px 8px;color:#0F172A}" +
         ".dot{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;margin-bottom:8px;background:#17253B;color:#38BDF8}" +
-        ".lbl{font-size:11px;text-align:center;color:#CBD5E1}" +
+        ".lbl{font-size:11px;text-align:center;color:#334155}" +
         "</style></head><body>" +
         "<div class='top'><div class='logo'>CYdhS<span>Ultimate</span></div><div class='pill'>Web3 · PDF · Media · ASM</div></div>" +
         "<div class='grid'>" +
@@ -253,13 +253,13 @@ public class MainActivity extends AppCompatActivity {
         try {
             LinearLayout root = new LinearLayout(this);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackgroundColor(Color.parseColor("#090D16"));
+            root.setBackgroundColor(Color.parseColor("#F8FAFC"));
 
             // Omnibox
             LinearLayout omnibox = new LinearLayout(this);
             omnibox.setOrientation(LinearLayout.HORIZONTAL);
             omnibox.setGravity(Gravity.CENTER_VERTICAL);
-            omnibox.setBackgroundColor(Color.parseColor("#0F172A"));
+            omnibox.setBackgroundColor(Color.parseColor("#FFFFFF"));
             omnibox.setPadding(dp(10), dp(8), dp(8), dp(8));
 
             secBadge = new TextView(this);
@@ -268,13 +268,13 @@ public class MainActivity extends AppCompatActivity {
             secBadge.setTextSize(10f);
             secBadge.setTypeface(null, Typeface.BOLD);
             secBadge.setPadding(dp(8), dp(5), dp(8), dp(5));
-            secBadge.setBackground(roundBg("#111C30", "#1E293B", 99));
+            secBadge.setBackground(roundBg("#111C30", "#CBD5E1", 99));
 
             LinearLayout fieldWrap = new LinearLayout(this);
             fieldWrap.setOrientation(LinearLayout.HORIZONTAL);
             fieldWrap.setGravity(Gravity.CENTER_VERTICAL);
-            fieldWrap.setBackground(roundBg("#111827", "#243247", 99));
-            fieldWrap.setPadding(dp(10), 0, dp(4), 0);
+            fieldWrap.setBackground(roundBg("#F1F5F9", "#243247", 99));
+            fieldWrap.setPadding(dp(4), 0, dp(2), 0);
             LinearLayout.LayoutParams fwLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
             fwLp.setMargins(dp(6), 0, dp(6), 0);
             fieldWrap.setLayoutParams(fwLp);
@@ -282,7 +282,7 @@ public class MainActivity extends AppCompatActivity {
             urlInput = new EditText(this);
             urlInput.setHint("Cari, URL, sosmed, magnet, PDF...");
             urlInput.setHintTextColor(Color.parseColor("#64748B"));
-            urlInput.setTextColor(Color.parseColor("#F8FAFC"));
+            urlInput.setTextColor(Color.parseColor("#0F172A"));
             urlInput.setTextSize(13f);
             urlInput.setSingleLine(true);
             urlInput.setBackgroundColor(Color.TRANSPARENT);
@@ -299,25 +299,38 @@ public class MainActivity extends AppCompatActivity {
 
             Button clearBtn = new Button(this);
             clearBtn.setText("×");
-            clearBtn.setTextColor(Color.parseColor("#94A3B8"));
+            clearBtn.setTextColor(Color.parseColor("#475569"));
             clearBtn.setTextSize(16f);
             clearBtn.setBackgroundColor(Color.TRANSPARENT);
-            clearBtn.setMinimumWidth(0);
+            clearBtn.setMinimumWidth(0); clearBtn.setMinWidth(0); clearBtn.setMinHeight(0); clearBtn.setMinimumHeight(0);
             clearBtn.setPadding(dp(8), 0, dp(8), 0);
             clearBtn.setOnClickListener(v -> { if (urlInput != null) urlInput.setText(""); });
 
             reloadBtn = new Button(this);
             reloadBtn.setText("↻");
-            reloadBtn.setTextColor(Color.parseColor("#E2E8F0"));
+            reloadBtn.setTextColor(Color.parseColor("#0F172A"));
             reloadBtn.setTextSize(15f);
             reloadBtn.setBackgroundColor(Color.TRANSPARENT);
-            reloadBtn.setMinimumWidth(0);
+            reloadBtn.setMinimumWidth(0); reloadBtn.setMinWidth(0); reloadBtn.setMinHeight(0); reloadBtn.setMinimumHeight(0);
             reloadBtn.setPadding(dp(8), 0, dp(8), 0);
             reloadBtn.setOnClickListener(v -> {
                 if (isLoading && webView != null) webView.stopLoading();
                 else if (webView != null) webView.reload();
             });
 
+            urlInput.setTextColor(0xFF0F172A);
+            urlInput.setHintTextColor(0xFF64748B);
+            urlInput.setBackgroundColor(0xFFFFFFFF);
+            urlInput.setTextSize(14.5f);
+            urlInput.setSingleLine(true);
+            urlInput.setMaxLines(1);
+            urlInput.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            urlInput.setSelectAllOnFocus(true);
+            urlInput.setPadding(dp(10), dp(4), dp(8), dp(4));
+            urlInput.setEllipsize(TextUtils.TruncateAt.START);
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                urlInput.setTextCursorDrawable(roundBg("#0284C7", "#0284C7", 2));
+            }
             fieldWrap.addView(urlInput);
             fieldWrap.addView(clearBtn);
             fieldWrap.addView(reloadBtn);
@@ -325,10 +338,10 @@ public class MainActivity extends AppCompatActivity {
             tabCountBtn = new TextView(this);
             tabCountBtn.setText("1");
             tabCountBtn.setGravity(Gravity.CENTER);
-            tabCountBtn.setTextColor(Color.parseColor("#F8FAFC"));
+            tabCountBtn.setTextColor(Color.parseColor("#0F172A"));
             tabCountBtn.setTextSize(11f);
             tabCountBtn.setTypeface(null, Typeface.BOLD);
-            tabCountBtn.setBackground(roundBg("#111827", "#38BDF8", 6));
+            tabCountBtn.setBackground(roundBg("#F1F5F9", "#38BDF8", 6));
             LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(dp(26), dp(26));
             tcLp.setMargins(0, 0, dp(4), 0);
             tabCountBtn.setLayoutParams(tcLp);
@@ -336,10 +349,10 @@ public class MainActivity extends AppCompatActivity {
 
             Button menuBtn = new Button(this);
             menuBtn.setText("⋮");
-            menuBtn.setTextColor(Color.parseColor("#E2E8F0"));
+            menuBtn.setTextColor(Color.parseColor("#0F172A"));
             menuBtn.setTextSize(16f);
             menuBtn.setBackgroundColor(Color.TRANSPARENT);
-            menuBtn.setMinimumWidth(0);
+            menuBtn.setMinimumWidth(0); menuBtn.setMinWidth(0); menuBtn.setMinHeight(0); menuBtn.setMinimumHeight(0);
             menuBtn.setPadding(dp(6), 0, dp(4), 0);
             menuBtn.setOnClickListener(v -> showMenuDialog());
 
@@ -355,35 +368,35 @@ public class MainActivity extends AppCompatActivity {
             // Power strip
             HorizontalScrollView quickScroll = new HorizontalScrollView(this);
             quickScroll.setHorizontalScrollBarEnabled(false);
-            quickScroll.setBackgroundColor(Color.parseColor("#0B1120"));
+            quickScroll.setBackgroundColor(Color.parseColor("#E2E8F0"));
             quickScroll.setPadding(dp(8), dp(4), dp(8), dp(4));
             LinearLayout quickBar = new LinearLayout(this);
             quickBar.setOrientation(LinearLayout.HORIZONTAL);
 
             proxyBadge = new TextView(this);
             proxyBadge.setText("ASM:?");
-            proxyBadge.setTextColor(Color.parseColor("#94A3B8"));
+            proxyBadge.setTextColor(Color.parseColor("#475569"));
             proxyBadge.setTextSize(10f);
             proxyBadge.setTypeface(null, Typeface.BOLD);
             proxyBadge.setPadding(dp(8), dp(5), dp(8), dp(5));
-            proxyBadge.setBackground(roundBg("#111827", "#1E293B", 99));
+            proxyBadge.setBackground(roundBg("#F1F5F9", "#CBD5E1", 99));
             proxyBadge.setOnClickListener(v -> checkProxyAsync());
 
             quickBar.addView(proxyBadge);
             quickBar.addView(makeChip("SAVE OFF", "#0E7490", "#FFFFFF", v -> saveOfflinePage()));
-            quickBar.addView(makeChip("OFFLINE", "#111827", "#38BDF8", v -> showOfflineDialog()));
+            quickBar.addView(makeChip("OFFLINE", "#F1F5F9", "#38BDF8", v -> showOfflineDialog()));
             quickBar.addView(makeChip("MEDIA DL", "#DB2777", "#FFFFFF", v -> showMediaGrabberDialog()));
             quickBar.addView(makeChip("PDF/DOC", "#7C3AED", "#FFFFFF", v -> openDocPicker()));
             quickBar.addView(makeChip("WALLET", "#D97706", "#FFFFFF", v -> showWalletDialog()));
             quickBar.addView(makeChip("READER", "#059669", "#FFFFFF", v -> enableReaderMode()));
             quickBar.addView(makeChip("MD", "#0284C7", "#FFFFFF", v -> navigate("md")));
             quickBar.addView(makeChip("JSON", "#4F46E5", "#FFFFFF", v -> navigate("json")));
-            quickBar.addView(makeChip("TORRENT", "#111827", "#FBBF24", v -> showTorrentDialog()));
+            quickBar.addView(makeChip("TORRENT", "#F1F5F9", "#FBBF24", v -> showTorrentDialog()));
             quickScroll.addView(quickBar);
 
             // WebView
             webView = new WebView(this);
-            webView.setBackgroundColor(Color.parseColor("#090D16"));
+            webView.setBackgroundColor(0xFFFFFFFF);
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
             webView.addJavascriptInterface(new Web3Bridge(), "CYdhSBridge");
@@ -394,7 +407,7 @@ public class MainActivity extends AppCompatActivity {
                     handleTorrent(url);
                     return;
                 }
-                enqueueDownload(url, mimetype);
+                enqueueDownload(url, contentDisposition, mimetype);
             });
 
             webView.setWebViewClient(new WebViewClient() {
@@ -489,7 +502,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout bottomNav = new LinearLayout(this);
             bottomNav.setOrientation(LinearLayout.HORIZONTAL);
             bottomNav.setGravity(Gravity.CENTER);
-            bottomNav.setBackgroundColor(Color.parseColor("#0B1120"));
+            bottomNav.setBackgroundColor(Color.parseColor("#E2E8F0"));
             bottomNav.setPadding(dp(8), dp(6), dp(8), dp(8));
 
             bottomNav.addView(makeNavBtn("←", v -> { if (webView != null && webView.canGoBack()) webView.goBack(); }));
@@ -524,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
             TextView tv = new TextView(this);
             tv.setText("INIT ERROR:\n" + Log.getStackTraceString(t));
             tv.setTextColor(Color.parseColor("#FCA5A5"));
-            tv.setBackgroundColor(Color.parseColor("#090D16"));
+            tv.setBackgroundColor(Color.parseColor("#F8FAFC"));
             tv.setPadding(24, 24, 24, 24);
             setContentView(tv);
         }
@@ -560,7 +573,7 @@ public class MainActivity extends AppCompatActivity {
 
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setBackgroundColor(Color.parseColor("#090D16"));
+            box.setBackgroundColor(Color.parseColor("#F8FAFC"));
             ImageView iv = new ImageView(this);
             iv.setAdjustViewBounds(true);
             box.addView(iv);
@@ -616,7 +629,7 @@ public class MainActivity extends AppCompatActivity {
                 lines++;
             }
             String esc = sb.toString().replace("&", "&amp;").replace("<", "&lt;");
-            String html = "<!doctype html><html><body style='background:#090D16;color:#E2E8F0;font-family:monospace;padding:16px'><pre>" + esc + "</pre></body></html>";
+            String html = "<!doctype html><html><body style='background:#F8FAFC;color:#0F172A;font-family:monospace;padding:16px'><pre>" + esc + "</pre></body></html>";
             webView.loadDataWithBaseURL("file://doc", html, "text/html", "UTF-8", null);
         } catch (Exception e) {
             Toast.makeText(this, "Gagal baca dokumen", Toast.LENGTH_SHORT).show();
@@ -626,7 +639,7 @@ public class MainActivity extends AppCompatActivity {
     private void enableReaderMode() {
         webView.evaluateJavascript(
             "(function(){var t=(document.querySelector('article')||document.body).innerText;" +
-            "document.body.innerHTML='<div style=\"max-width:720px;margin:auto;padding:24px;font-family:sans-serif;line-height:1.7;color:#E2E8F0;background:#090D16\">'+t.replace(/\\n/g,'<br>')+'</div>';})()",
+            "document.body.innerHTML='<div style=\"max-width:720px;margin:auto;padding:24px;font-family:sans-serif;line-height:1.7;color:#0F172A;background:#F8FAFC\">'+t.replace(/\\n/g,'<br>')+'</div>';})()",
             null
         );
     }
@@ -645,7 +658,7 @@ public class MainActivity extends AppCompatActivity {
                     copyText("YTDLP", ytdlpCmd);
                     Toast.makeText(this, "Perintah yt-dlp disalin untuk Termux", Toast.LENGTH_SHORT).show();
                 } else {
-                    enqueueDownload(items.get(i), "video/mp4");
+                    enqueueDownload(items.get(i), null, null);
                 }
             })
             .setNeutralButton("Salin yt-dlp", (d, w) -> copyText("YTDLP", ytdlpCmd))
@@ -739,7 +752,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void enqueueDownload(String url, String mime) {
-        DirectMediaDownloader.download(this, webView, url, null, mime, (ok, label) -> {
+        enqueueDownload(url, null, mime);
+    }
+    private void enqueueDownload(String url, String contentDisposition, String mime) {
+        DirectMediaDownloader.download(this, webView, url, contentDisposition, mime, (ok, label) -> {
             runOnUiThread(() -> {
                 if (!TextUtils.isEmpty(label)) {
                     downloadLog.add(0, (ok ? "OK: " : "FAIL: ") + label);
@@ -974,7 +990,7 @@ public class MainActivity extends AppCompatActivity {
 
     private Button makeNavBtn(String label, View.OnClickListener click) {
         Button b = new Button(this);
-        b.setText(label); b.setAllCaps(false); b.setTextSize(14f); b.setTextColor(Color.parseColor("#E2E8F0"));
+        b.setText(label); b.setAllCaps(false); b.setTextSize(14f); b.setTextColor(Color.parseColor("#0F172A"));
         b.setBackgroundColor(Color.TRANSPARENT);
         b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(38), 1f)); b.setOnClickListener(click);
         return b;
