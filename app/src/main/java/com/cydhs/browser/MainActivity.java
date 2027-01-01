@@ -845,11 +845,10 @@ public class MainActivity extends AppCompatActivity {
         String raw = urlInput != null ? urlInput.getText().toString().trim() : "";
         if (TextUtils.isEmpty(raw)) raw = tabs.get(activeTab).url;
         if (raw.startsWith("magnet:") || raw.endsWith(".torrent")) { handleTorrent(raw); return; }
-        if ("about:home".equals(raw)) raw = "https://react.dev";
+        if ("about:home".equals(raw)) raw = SearchEngineHelper.getHomeUrl(MainActivity.this);
         if (!raw.startsWith("http://") && !raw.startsWith("https://") && !raw.startsWith("file://")) {
             if (raw.contains(" ") || !raw.contains(".")) {
-                try { raw = "https://www.google.com/search?q=" + URLEncoder.encode(raw, "UTF-8"); }
-                catch (Exception e) { raw = "https://example.com"; }
+                raw = SearchEngineHelper.resolveInput(MainActivity.this, raw);
             } else raw = "https://" + raw;
         }
         if ("web".equals(mode)) openTabUrl(raw);

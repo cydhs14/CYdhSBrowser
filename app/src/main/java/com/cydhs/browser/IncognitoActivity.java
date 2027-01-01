@@ -206,7 +206,7 @@ public class IncognitoActivity extends Activity {
         } else if (raw.contains(".") && !raw.contains(" ")) {
             target = "https://" + raw;
         } else {
-            target = "https://www.google.com/search?q=" + Uri.encode(raw);
+            target = SearchEngineHelper.resolveInput(IncognitoActivity.this, raw);
         }
         webView.loadUrl(target);
     }

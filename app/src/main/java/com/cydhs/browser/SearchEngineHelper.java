@@ -93,6 +93,7 @@ public class SearchEngineHelper {
         String s = raw.trim();
         if (s.isEmpty()) return getHomeUrl(ctx);
         String lower = s.toLowerCase(Locale.ROOT);
+        if (lower.equals("about:home")) return getHomeUrl(ctx);
         if (lower.startsWith("http://") || lower.startsWith("https://")
                 || lower.startsWith("about:") || lower.startsWith("file://")
                 || lower.startsWith("javascript:")) {
@@ -190,6 +191,7 @@ public class SearchEngineHelper {
         };
 
         et.setOnEditorActionListener((v, actionId, event) -> {
+            if (event != null && event.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
             submit.run();
             return true;
         });
