@@ -273,7 +273,7 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout fieldWrap = new LinearLayout(this);
             fieldWrap.setOrientation(LinearLayout.HORIZONTAL);
             fieldWrap.setGravity(Gravity.CENTER_VERTICAL);
-            fieldWrap.setBackground(roundBg("#F1F5F9", "#243247", 99));
+            fieldWrap.setBackground(roundBg("#FFFFFF", "#94A3B8", 99));
             fieldWrap.setPadding(dp(4), 0, dp(2), 0);
             LinearLayout.LayoutParams fwLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
             fwLp.setMargins(dp(6), 0, dp(6), 0);
@@ -303,7 +303,7 @@ public class MainActivity extends AppCompatActivity {
             clearBtn.setTextSize(16f);
             clearBtn.setBackgroundColor(Color.TRANSPARENT);
             clearBtn.setMinimumWidth(0); clearBtn.setMinWidth(0); clearBtn.setMinHeight(0); clearBtn.setMinimumHeight(0);
-            clearBtn.setPadding(dp(8), 0, dp(8), 0);
+            clearBtn.setPadding(dp(4), 0, dp(4), 0);
             clearBtn.setOnClickListener(v -> { if (urlInput != null) urlInput.setText(""); });
 
             reloadBtn = new Button(this);
@@ -312,7 +312,7 @@ public class MainActivity extends AppCompatActivity {
             reloadBtn.setTextSize(15f);
             reloadBtn.setBackgroundColor(Color.TRANSPARENT);
             reloadBtn.setMinimumWidth(0); reloadBtn.setMinWidth(0); reloadBtn.setMinHeight(0); reloadBtn.setMinimumHeight(0);
-            reloadBtn.setPadding(dp(8), 0, dp(8), 0);
+            reloadBtn.setPadding(dp(4), 0, dp(4), 0);
             reloadBtn.setOnClickListener(v -> {
                 if (isLoading && webView != null) webView.stopLoading();
                 else if (webView != null) webView.reload();
@@ -320,16 +320,19 @@ public class MainActivity extends AppCompatActivity {
 
             urlInput.setTextColor(0xFF0F172A);
             urlInput.setHintTextColor(0xFF64748B);
-            urlInput.setBackgroundColor(0xFFFFFFFF);
+            urlInput.setBackgroundColor(Color.TRANSPARENT);
             urlInput.setTextSize(14.5f);
             urlInput.setSingleLine(true);
             urlInput.setMaxLines(1);
             urlInput.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             urlInput.setSelectAllOnFocus(true);
             urlInput.setPadding(dp(10), dp(4), dp(8), dp(4));
-            urlInput.setEllipsize(TextUtils.TruncateAt.START);
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                urlInput.setTextCursorDrawable(roundBg("#0284C7", "#0284C7", 2));
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.graphics.drawable.Drawable cur = roundBg("#0284C7", "#0284C7", 2);
+                if (cur instanceof android.graphics.drawable.GradientDrawable) {
+                    ((android.graphics.drawable.GradientDrawable) cur).setSize(dp(2), dp(20));
+                }
+                urlInput.setTextCursorDrawable(cur);
             }
             fieldWrap.addView(urlInput);
             fieldWrap.addView(clearBtn);
