@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -153,6 +154,27 @@ public class MainActivity extends AppCompatActivity {
             if (!TextUtils.isEmpty(src) && !mediaLinks.contains(src)) {
                 mediaLinks.add(0, src);
                 if (mediaLinks.size() > 40) mediaLinks.remove(mediaLinks.size() - 1);
+            }
+        }
+        @JavascriptInterface
+        public void saveBlobBase64(String fileName, String mimeType, String base64Data) {
+            try {
+                String clean = base64Data != null && base64Data.contains(",")
+                    ? base64Data.substring(base64Data.indexOf(",") + 1)
+                    : (base64Data != null ? base64Data : "");
+                byte[] bytes = Base64.decode(clean, Base64.DEFAULT);
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists()) dir.mkdirs();
+                String safeName = TextUtils.isEmpty(fileName) ? ("media_" + System.currentTimeMillis() + ".mp4") : fileName;
+                File out = new File(dir, safeName);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(bytes);
+                }
+                downloadLog.add(0, safeName + " (blob)");
+                saveState();
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Tersimpan: " + safeName, Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal simpan blob", Toast.LENGTH_SHORT).show());
             }
         }
     }
@@ -653,25 +675,36 @@ public class MainActivity extends AppCompatActivity {
 
     private void enqueueDownload(String url, String mime) {
         if (TextUtils.isEmpty(url)) return;
+        if (url.startsWith("blob:")) {
+            String js = "(async()=>{try{const r=await fetch('" + url + "');const b=await r.blob();" +
+                "const fr=new FileReader();fr.onloadend=()=>CYdhSBridge.saveBlobBase64('video_'+Date.now()+'.mp4',b.type||'video/mp4',fr.result);" +
+                "fr.readAsDataURL(b);}catch(e){}})();";
+            if (webView != null) webView.evaluateJavascript(js, null);
+            Toast.makeText(this, "Menangkap blob media...", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             Uri uri = Uri.parse(url);
             DownloadManager.Request req = new DownloadManager.Request(uri);
+            String cookie = CookieManager.getInstance().getCookie(url);
+            if (!TextUtils.isEmpty(cookie)) req.addRequestHeader("Cookie", cookie);
+            String ua = webView != null ? webView.getSettings().getUserAgentString() : null;
+            if (!TextUtils.isEmpty(ua)) req.addRequestHeader("User-Agent", ua);
             if (!TextUtils.isEmpty(mime)) req.setMimeType(mime);
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             String fileName = uri.getLastPathSegment();
-            if (TextUtils.isEmpty(fileName)) fileName = "dl_" + System.currentTimeMillis();
+            if (TextUtils.isEmpty(fileName) || fileName.contains("?")) fileName = "media_" + System.currentTimeMillis() + ".mp4";
             req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
             dm.enqueue(req);
             downloadLog.add(0, fileName + " <- " + url);
             saveState();
-            Toast.makeText(this, "Mengunduh: " + fileName, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Download dimulai: " + fileName, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             copyText("DOWNLOAD", url);
-            Toast.makeText(this, "URL download disalin", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Fallback: URL disalin", Toast.LENGTH_SHORT).show();
         }
     }
-
     private void showDownloadsDialog() {
         if (downloadLog.isEmpty()) { Toast.makeText(this, "Kosong", Toast.LENGTH_SHORT).show(); return; }
         new AlertDialog.Builder(this).setTitle("Downloads").setItems(downloadLog.toArray(new String[0]), (d, i) -> copyText("DL", downloadLog.get(i))).show();
