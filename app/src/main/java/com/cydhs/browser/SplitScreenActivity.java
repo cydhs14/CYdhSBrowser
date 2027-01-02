@@ -236,6 +236,7 @@ public class SplitScreenActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+        ChromeSessionManager.flushCookiesQuietly();
                 BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
                 if (isTop) topUrl = url; else botUrl = url;
                 bar.setText(url);

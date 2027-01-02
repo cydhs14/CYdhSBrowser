@@ -256,6 +256,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ChromeSessionManager.initDataDirectory(this);
         CrashCatcher.install(this);
         BrowserEssentialsHelper.captureIntent(this, getIntent());
         BrowserEssentialsHelper.maybePromptLock(this, false);
@@ -737,6 +738,10 @@ public class MainActivity extends AppCompatActivity {
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
+        if (!incognito) {
+            ChromeSessionManager.flushCookiesQuietly();
+            ChromeSessionManager.saveLastUrl(MainActivity.this, url);
+        }
                 BrowserEssentialsHelper.onPageFinished(BrowserEssentialsHelper.activityOf(view), view, url);
                 SleepTimerManager.setActiveWebView(MainActivity.this, view);
                 SessionBackupManager.recordVisit(MainActivity.this, url, view.getTitle());
@@ -780,6 +785,9 @@ public class MainActivity extends AppCompatActivity {
             wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onCreateWindow(android.webkit.WebView _v, boolean _d, boolean _g, android.os.Message _m) {
+        if (!incognito) {
+            return ChromeSessionManager.handleCreateWindowPopup(MainActivity.this, _v, _m);
+        }
                 return BrowserEssentialsHelper.handleCreateWindow(BrowserEssentialsHelper.activityOf(_v), _v, _d, _g, _m);
             }
 
@@ -856,7 +864,13 @@ public class MainActivity extends AppCompatActivity {
         ws.setDisplayZoomControls(false);
         ws.setAllowFileAccess(true);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        ws.setUserAgentString(desktopMode ? DESKTOP_UA : null);
+        if (!incognito) {
+            ChromeSessionManager.applyPersistentChromeSettings(wv, this);
+            ws.setUserAgentString(ChromeSessionManager.buildCleanChromeUa(
+                    desktopMode ? DESKTOP_UA : ws.getUserAgentString(), desktopMode));
+        } else {
+            ws.setUserAgentString(desktopMode ? DESKTOP_UA : null);
+        }
         ws.setCacheMode(incognito ? WebSettings.LOAD_NO_CACHE : WebSettings.LOAD_DEFAULT);
     }
 

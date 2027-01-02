@@ -80,7 +80,8 @@ public class SiteSettingsManager {
         if (prev != null && prev == wantDesktop) return;
         LAST_DESKTOP.put(wv, wantDesktop);
         String baseUa = DEFAULT_UA.get(wv);
-        ws.setUserAgentString(wantDesktop ? DESKTOP_UA : (baseUa != null ? baseUa : ws.getUserAgentString()));
+        ws.setUserAgentString(ChromeSessionManager.buildCleanChromeUa(
+                wantDesktop ? DESKTOP_UA : (baseUa != null ? baseUa : ws.getUserAgentString()), wantDesktop));
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
     }

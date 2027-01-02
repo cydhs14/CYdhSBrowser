@@ -86,5 +86,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/cydhs_file_paths" />
         </provider>
+            <service
+            android:name=".SessionKeepAliveService"
+            android:exported="false"
+            android:stopWithTask="false" />
+
+        <activity
+            android:name=".ProfileRestartActivity"
+            android:exported="false"
+            android:process=":restart"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

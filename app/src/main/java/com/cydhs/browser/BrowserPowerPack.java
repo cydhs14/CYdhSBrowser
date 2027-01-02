@@ -133,7 +133,8 @@ public class BrowserPowerPack {
         if (webView == null) return;
         WebSettings ws = webView.getSettings();
         if (mobileUa == null) mobileUa = ws.getUserAgentString();
-        ws.setUserAgentString(desktopEnabled ? DESKTOP_UA : mobileUa);
+        ws.setUserAgentString(ChromeSessionManager.buildCleanChromeUa(
+                desktopEnabled ? DESKTOP_UA : (mobileUa != null ? mobileUa : ws.getUserAgentString()), desktopEnabled));
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
         ws.setSupportZoom(true);
