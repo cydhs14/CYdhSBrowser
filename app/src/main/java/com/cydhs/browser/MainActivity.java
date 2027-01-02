@@ -1253,4 +1253,13 @@ public class MainActivity extends AppCompatActivity {
         LiveTabPool.destroyActive();
         super.onDestroy();
     }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ChromeSessionManager.startAutoFlushLoop();
+        if (!incognito) {
+            ChromeSessionManager.attachFloatingSessionButton(this, () -> webView);
+        }
+    }
 }
